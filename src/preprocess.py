@@ -1,6 +1,6 @@
 """Per-language preprocessing for sparse models only (tokenise, lowercase, stop-words, lemmatise).
 
-Owner: Stream A  (see docs/WORKPLAN.md)
+Owner: Classical track (Giorgio)  (see docs/WORKPLAN.md)
 Reads:  data/processed/parlasent.parquet, data/translations/
 Writes: cached preprocessed text (data/processed/)
 """

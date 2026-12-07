@@ -1,6 +1,6 @@
 """Machine-translate CZ/SL sentences to English (NLLB-600M; optional M2M-100 / OPUS-MT).
 
-Owner: Stream B  (see docs/WORKPLAN.md)
+Owner: Neural track (Takudzwa)  (see docs/WORKPLAN.md)
 Reads:  data/processed/parlasent.parquet
 Writes: data/translations/<system>/<lang>.jsonl
 """

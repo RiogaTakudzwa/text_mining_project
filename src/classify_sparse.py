@@ -1,6 +1,6 @@
 """TF-IDF (word + char n-grams) + logistic regression baseline, one model per language.
 
-Owner: Stream A  (see docs/WORKPLAN.md)
+Owner: Classical track (Giorgio)  (see docs/WORKPLAN.md)
 Reads:  parlasent.parquet, assignments.csv, translations, preprocessed cache
 Writes: results/predictions/sparse_lr.csv
 """

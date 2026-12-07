@@ -1,6 +1,6 @@
 """Fine-tune XLM-R-base once per fold; write out-of-fold predictions and embeddings.
 
-Owner: Stream A  (see docs/WORKPLAN.md)
+Owner: Neural track (Takudzwa)  (see docs/WORKPLAN.md)
 Reads:  parlasent.parquet, assignments.csv, translations
 Writes: results/predictions/xlmr.csv, results/embeddings/xlmr_oof/
 """

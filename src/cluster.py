@@ -1,6 +1,6 @@
 """k-means / HDBSCAN over each representation space, several k and seeds.
 
-Owner: Stream B  (see docs/WORKPLAN.md)
+Owner: Classical track (Giorgio)  (see docs/WORKPLAN.md)
 Reads:  results/embeddings/
 Writes: results/clusters/<space>_<algo>.csv
 """

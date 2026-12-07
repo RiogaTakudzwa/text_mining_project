@@ -1,6 +1,6 @@
 """Shared statistics helpers: seeding, bootstrap confidence intervals, McNemar test.
 
-Owner: Stream A, used by both streams  (see docs/WORKPLAN.md)
+Owner: Classical track (Giorgio), used by both tracks  (see docs/WORKPLAN.md)
 """
 
 

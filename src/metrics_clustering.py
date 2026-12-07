@@ -1,6 +1,6 @@
 """Pair co-assignment, ARI, NMI vs gold, silhouette, seed stability.
 
-Owner: Stream B  (see docs/WORKPLAN.md)
+Owner: Classical track (Giorgio)  (see docs/WORKPLAN.md)
 Reads:  results/clusters/, results/embeddings/, parlasent.parquet
 Writes: results/metrics/clustering_*.csv
 """

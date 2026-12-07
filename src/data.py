@@ -1,6 +1,6 @@
 """Download ParlaSent, build the canonical table, create fixed 5-fold assignments.
 
-Owner: Shared  (see docs/WORKPLAN.md)
+Owner: Neural track (Takudzwa)  (see docs/WORKPLAN.md)
 Reads:  Hugging Face classla/ParlaSent
 Writes: data/processed/parlasent.parquet, data/folds/assignments.csv
 """

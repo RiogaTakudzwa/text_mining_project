@@ -76,6 +76,12 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Alternatives considered:** separate GPU/CPU requirement files or scripts (more to keep in sync); Docker (heavy for a course project, and GPU passthrough is fiddly).
 - **Report section:** Appendix B
 
+### D11: Split the work by hardware, not by task
+- **Status:** decided · **Date:** 2026-12-07
+- **Decision:** a neural track (Takudzwa, GPU: data, translation, XLM-R, LaBSE) and a classical track (Giorgio, CPU: preprocessing, sparse baseline, clustering, statistics, metrics). See WORKPLAN §4.
+- **Why:** each task-based stream contained exactly one GPU job, so the person without a GPU would have written training code they couldn't run. With this split, each of us owns one side of every baseline-vs-alternative comparison, and the models are evaluated by the person who didn't build them.
+- **Alternatives considered:** one person per task (classification vs. clustering), which was the first plan.
+
 ---
 
 ## Open: decide before or during M0
@@ -104,6 +110,11 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 ### O8: How to ship the XLM-R out-of-fold embeddings
 - The reproduce profile needs them for clustering Alternative B, and they come from GPU training. For now `.gitignore` allows `results/embeddings/xlmr_oof/`.
 - **Recommendation:** save them as float16 `.npz` (about 20 MB in total) and commit them once, when the final XLM-R run is done. Each recommit adds another 20 MB to git history. The alternative is attaching them to a GitHub Release and having the runner download them.
+
+### O9: Cloud storage or compute (Azure)?
+- **Recommendation:** no, for now. Keep git as the data store (and a GitHub Release if a file gets too large), and run GPU work on the RTX 5060 Ti.
+- **Why:** all our artefacts together are tens of MB. A private cloud store would stop the lecturer from reproducing without our credentials. Azure free-trial subscriptions normally have no GPU quota, and their credits expire after 30 days.
+- **When to revisit:** if the GPU machine becomes unavailable, or the optional ParlaMint extension grows past what git handles. For occasional GPU time without the main machine, Kaggle or Colab are simpler.
 
 ### O7: Licence of committed translations
 - ParlaSent is CC BY-SA 4.0. Our translations are derivative work, so if we commit them to this public repo they must carry the same licence and attribution. Add a `data/translations/LICENSE` note.

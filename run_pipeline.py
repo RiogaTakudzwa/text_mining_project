@@ -41,17 +41,18 @@ class Stage:
 
 
 STAGES = [
-    Stage("data", "configs/data.yaml", "shared"),
-    Stage("translate", "configs/translate_nllb.yaml", "Stream B", heavy=True,
+    Stage("data", "configs/data.yaml", "neural"),
+    Stage("translate", "configs/translate_nllb.yaml", "neural", heavy=True,
           committed_outputs=("data/translations/nllb600m/*.jsonl",)),
-    Stage("preprocess", "configs/preprocess.yaml", "Stream A"),
-    Stage("classify_sparse", "configs/sparse.yaml", "Stream A"),
-    Stage("classify_xlmr", "configs/xlmr.yaml", "Stream A", heavy=True,
+    Stage("preprocess", "configs/preprocess.yaml", "classical"),
+    Stage("classify_sparse", "configs/sparse.yaml", "classical"),
+    Stage("classify_xlmr", "configs/xlmr.yaml", "neural", heavy=True,
           committed_outputs=("results/predictions/xlmr.csv", "results/embeddings/xlmr_oof/*.npz")),
-    Stage("embed", "configs/embed.yaml", "Stream B"),
-    Stage("cluster", "configs/cluster.yaml", "Stream B"),
-    Stage("metrics_classification", "configs/metrics.yaml", "Stream A"),
-    Stage("metrics_clustering", "configs/metrics.yaml", "Stream B"),
+    Stage("embed", "configs/embed.yaml", "neural"),
+    Stage("embed_sparse", "configs/embed_sparse.yaml", "classical"),
+    Stage("cluster", "configs/cluster.yaml", "classical"),
+    Stage("metrics_classification", "configs/metrics.yaml", "classical"),
+    Stage("metrics_clustering", "configs/metrics.yaml", "classical"),
 ]
 BY_NAME = {s.name: s for s in STAGES}
 

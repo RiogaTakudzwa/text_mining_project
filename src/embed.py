@@ -1,8 +1,8 @@
-"""Compute LaBSE and TF-IDF+SVD representations for originals and translations.
+"""Compute LaBSE sentence embeddings for originals, translations and native EN.
 
-Owner: Stream B  (see docs/WORKPLAN.md)
-Reads:  parlasent.parquet, translations, preprocessed cache
-Writes: results/embeddings/{labse,tfidf_svd}/
+Owner: Neural track (Takudzwa)  (see docs/WORKPLAN.md)
+Reads:  parlasent.parquet, translations
+Writes: results/embeddings/labse/
 """
 
 

@@ -1,6 +1,6 @@
 """Macro-F1, Cohen's kappa, label-change matrix, McNemar, bootstrap CIs.
 
-Owner: Stream A  (see docs/WORKPLAN.md)
+Owner: Classical track (Giorgio)  (see docs/WORKPLAN.md)
 Reads:  results/predictions/, parlasent.parquet
 Writes: results/metrics/classification_*.csv
 """
