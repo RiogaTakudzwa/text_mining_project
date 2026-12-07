@@ -1,0 +1,19 @@
+# Unpinned for now: pin exact versions (pip freeze) once the environment works on both machines.
+# PyTorch is installed separately: the RTX 50-series needs a CUDA 12.8+ build (see README).
+transformers
+datasets
+sentence-transformers
+sentencepiece
+accelerate
+scikit-learn>=1.3   # includes sklearn.cluster.HDBSCAN, so no separate hdbscan package
+stanza
+spacy
+statsmodels
+umap-learn
+pandas
+pyarrow
+numpy
+pyyaml
+matplotlib
+seaborn
+jupyter

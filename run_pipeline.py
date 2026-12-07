@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Run the project pipeline, or part of it, in a fixed order.
+
+Profiles
+  reproduce  (default) Skip the GPU-heavy stages and use their committed outputs; recompute
+             everything else. Runs on a CPU-only laptop.
+  full       Every stage from scratch. Translation and XLM-R fine-tuning need a GPU in practice.
+  smoke      Every stage on a tiny subset, writing to data/smoke/ and results/smoke/.
+             Checks that the code runs end to end; the numbers mean nothing.
+
+Examples
+  python run_pipeline.py --list
+  python run_pipeline.py                     # reproduce the reported results
+  python run_pipeline.py --profile full
+  python run_pipeline.py --only translate
+  python run_pipeline.py --from embed
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+@dataclass(frozen=True)
+class Stage:
+    name: str
+    config: str
+    owner: str
+    heavy: bool = False  # GPU-heavy: skipped in the reproduce profile
+    committed_outputs: tuple[str, ...] = field(default=())  # globs the reproduce profile relies on
+
+    @property
+    def module(self) -> str:
+        return f"src.{self.name}"
+
+
+STAGES = [
+    Stage("data", "configs/data.yaml", "shared"),
+    Stage("translate", "configs/translate_nllb.yaml", "Stream B", heavy=True,
+          committed_outputs=("data/translations/nllb600m/*.jsonl",)),
+    Stage("preprocess", "configs/preprocess.yaml", "Stream A"),
+    Stage("classify_sparse", "configs/sparse.yaml", "Stream A"),
+    Stage("classify_xlmr", "configs/xlmr.yaml", "Stream A", heavy=True,
+          committed_outputs=("results/predictions/xlmr.csv", "results/embeddings/xlmr_oof/*.npz")),
+    Stage("embed", "configs/embed.yaml", "Stream B"),
+    Stage("cluster", "configs/cluster.yaml", "Stream B"),
+    Stage("metrics_classification", "configs/metrics.yaml", "Stream A"),
+    Stage("metrics_clustering", "configs/metrics.yaml", "Stream B"),
+]
+BY_NAME = {s.name: s for s in STAGES}
+
+
+def gpu_available() -> bool:
+    try:
+        import torch
+    except ImportError:
+        return False
+    return torch.cuda.is_available()
+
+
+def select(args: argparse.Namespace) -> list[Stage]:
+    if args.only:
+        return [BY_NAME[n] for n in args.only]
+    start = [s.name for s in STAGES].index(args.from_) if args.from_ else 0
+    return STAGES[start:]
+
+
+def check_committed(stage: Stage) -> list[str]:
+    return [g for g in stage.committed_outputs if not any(ROOT.glob(g))]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--profile", choices=["reproduce", "full", "smoke"], default="reproduce")
+    parser.add_argument("--only", nargs="+", choices=list(BY_NAME), help="Run just these stages.")
+    parser.add_argument("--from", dest="from_", choices=list(BY_NAME), help="Start at this stage.")
+    parser.add_argument("--allow-cpu", action="store_true", help="Run GPU-heavy stages without a GPU anyway.")
+    parser.add_argument("--list", action="store_true", help="List the stages and exit.")
+    args = parser.parse_args()
+
+    if args.list:
+        for s in STAGES:
+            print(f"  {s.name:24} {s.owner:9} {'GPU-heavy' if s.heavy else ''}")
+        return
+
+    stages = select(args)
+    smoke = args.profile == "smoke"
+    plan: list[Stage] = []
+    for s in stages:
+        if s.heavy and args.profile == "reproduce" and not args.only:
+            missing = check_committed(s)
+            if missing:
+                sys.exit(f"Stage '{s.name}' is skipped in the reproduce profile, but its committed outputs are missing: "
+                         f"{', '.join(missing)}.\nRun it with --profile full (GPU) or --only {s.name}.")
+            print(f"skip  {s.name:24} using committed outputs")
+            continue
+        plan.append(s)
+
+    heavy = [s.name for s in plan if s.heavy]
+    if heavy and not smoke and not args.allow_cpu and not gpu_available():
+        sys.exit(f"No CUDA GPU found, and these stages are GPU-heavy: {', '.join(heavy)}.\n"
+                 "Use the default reproduce profile, or pass --allow-cpu to run them anyway (this can take many hours).")
+
+    for s in plan:
+        if not (ROOT / s.config).exists():
+            sys.exit(f"Missing config {s.config} for stage '{s.name}' (owner: {s.owner}).")
+
+    timings = []
+    for s in plan:
+        cmd = [sys.executable, "-m", s.module, "--config", s.config] + (["--smoke"] if smoke else [])
+        print(f"\nrun   {s.name}  ({' '.join(cmd[1:])})", flush=True)
+        t0 = time.perf_counter()
+        result = subprocess.run(cmd, cwd=ROOT)
+        timings.append((s.name, time.perf_counter() - t0))
+        if result.returncode != 0:
+            sys.exit(f"\nStage '{s.name}' failed (exit code {result.returncode}). Fix it, then rerun with --from {s.name}.")
+
+    print("\nDone.")
+    for name, secs in timings:
+        print(f"  {name:24} {secs:8.1f}s")
+
+
+if __name__ == "__main__":
+    main()
