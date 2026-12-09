@@ -17,3 +17,5 @@ pyyaml
 matplotlib
 seaborn
 jupyter
+anthropic   # LLM fidelity judge (src/judge_translations.py); needs `ant auth login` or ANTHROPIC_API_KEY
+pydantic

@@ -42,6 +42,7 @@ so the two of us can work at the same time as long as we agree on the file forma
 | 0 | `src/data.py` | Download every ParlaSent subset, build one canonical table, assign stable `uid`s, create and save the fixed 5-fold assignments with a leakage check | Neural (reviewed by Classical) | — |
 | 1 | `src/translate.py` | NLLB-600M (and optional M2M/OPUS) inference for CZ/SL → EN, batched on GPU, writes translations and metadata | Neural | 0 |
 | 1b | `src/check_translations.py` | Flags likely MT failures (LaBSE similarity, length, loops, collapsed duplicates) and draws the spot-check sample | Neural | 1 |
+| 1c | `src/judge_translations.py` | LLM fidelity check of the spot-check sample: Claude reads source and translation, lists errors; calibrated with planted errors (D18). Not a pipeline stage (needs API credentials, costs money); outputs committed | Neural | 1b |
 | 2 | `src/classify_xlmr.py` | XLM-R-base fine-tuning, 5 runs (one per fold); writes predictions **and out-of-fold embeddings** of each test fold | Neural | 0, 1 |
 | 3 | `src/embed.py` | LaBSE sentence embeddings for originals and translations | Neural | 0, 1 |
 | 4 | `src/preprocess.py` | Sparse-only pipelines: tokenise, lowercase, stop-words, lemmatise (Stanza), cached to disk | Classical | 0 (1 for translations) |
@@ -72,7 +73,8 @@ These formats let us work independently. **Change one only after agreeing with e
 | `data/folds/assignments.csv` | data.py | `fold, uid, role` where fold ∈ 0–4 and role ∈ {train, dev, test}. Long format, one row per (fold, sentence), so leakage can be checked with a single join. Only CZ, SL and EN have dev/test rows; SK, BCS and the additional test sets are `train` in every fold (D15). **Committed to git.** |
 | `data/translations/<system>/<lang>.jsonl` | translate.py | `uid, src_text, mt_text, system, model_id, src_code, tgt_code, num_beams, max_new_tokens, lib_versions, created_at`. **Committed** (small, and slow to regenerate exactly). `src_text` is the cleaned `sentence`; `note_only` rows have no translation. |
 | `data/translations/<system>/qa.csv` | check_translations.py | `uid, lang, label, labse_sim, len_ratio, rep_src, rep_out, low_sim, odd_length, loop, dup_output, flagged`. Flags likely MT failures; flagged rows are kept, not dropped (D16). **Committed.** |
-| `data/translations/<system>/spotcheck.csv` | check_translations.py | The manual review sheet: 30 random + all flagged per language, with `adequate, sentiment_kept, comment` filled in by hand. Never overwritten. **Committed.** |
+| `data/translations/<system>/spotcheck.csv` | check_translations.py | The sample the LLM judge checks: 100 random per language + every flagged row; `uid, lang, label, why, src_text, mt_text`. Never overwritten. **Committed.** |
+| `data/translations/<system>/judge/fidelity.csv` | judge_translations.py | One row per judged translation: `uid, lang, label, why, src_text, mt_text, verdict, error_types, n_errors, notes, gloss, problem, served_by`. `calibration.csv` holds the planted errors and controls; `judgments.jsonl` every raw answer (the cache). **Committed.** |
 | `results/predictions/<model>.csv` | classify_*.py | `uid, lang, variant, fold, pred, p_neg, p_neu, p_pos`. Out-of-fold only: each row comes from the run where that `uid` was in the test fold. |
 | `results/embeddings/<space>/<lang>_<variant>.npz` | embed.py, embed_sparse.py, classify_xlmr.py | arrays `uids` (N,) and `X` (N, d). Spaces: `labse`, `tfidf_svd`, `xlmr_oof`. Only `xlmr_oof` is committed (GPU-only); the others regenerate on CPU. |
 | `results/clusters/<space>_<algo>.csv` | cluster.py | `uid, lang, variant, k, seed, cluster` |
@@ -93,7 +95,7 @@ Each of us still owns one side of every baseline-vs-alternative comparison, and 
 
 ### Neural track: Takudzwa (RTX 5060 Ti)
 - `data.py`: canonical table, folds, leakage check. Blocks everyone, so it comes first.
-- `translate.py`: NLLB runs, committed translations, spot-check of ~30 pairs per language.
+- `translate.py`: NLLB runs, committed translations; `check_translations.py` flags; `judge_translations.py` LLM fidelity check (D18).
 - `classify_xlmr.py`: 5-fold fine-tuning, out-of-fold predictions and embeddings (committed).
 - `embed.py`: LaBSE.
 - Error-analysis notebook: qualitative label changes for H1/H2.
@@ -139,7 +141,7 @@ LaBSE embeddings aren't committed. The classical track regenerates them on CPU w
 | Milestone | Neural (Takudzwa) | Classical (Giorgio) | Done when |
 |---|---|---|---|
 | **M0: Foundation** | settle O1/O2, write `data.py` + folds | setup on a CPU machine (tests that path), EDA notebook, review `data.py` | `assignments.csv` committed, leakage check passes, both environments work |
-| **M1** | `translate.py`, translations committed, spot-check | `preprocess.py`, `stats.py`, sparse baseline on originals | translations committed; baseline macro-F1 on originals |
+| **M1** | `translate.py`, translations committed, flags + LLM fidelity check | `preprocess.py`, `stats.py`, sparse baseline on originals | translations committed; baseline macro-F1 on originals |
 | **M2** | `classify_xlmr.py` 5-fold CV, `embed.py` (LaBSE) | `embed_sparse.py`, `cluster.py` on TF-IDF/SVD and LaBSE, `metrics_classification.py` on sparse predictions | XLM-R predictions + OOF embeddings committed; first clustering results |
 | **M3** | optional extras (other MT systems, ParlaMint) | `metrics_clustering.py`, Alternative B clustering, robustness over k and seeds, UMAP | all metric CSVs in `results/metrics/` |
 | **M4** (together) | error analysis of label changes | results tables and figures | H1–H3 tested, report + slides drafted |
