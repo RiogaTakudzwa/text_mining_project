@@ -5,6 +5,11 @@
 How to use this file: each section lists what it must contain, where the content comes from (`Dxx` = [DECISIONS.md](../docs/DECISIONS.md),
 `results/...` = metric files), and the figures and tables it needs. Fill sections in as the work progresses, then move them into the final report format.
 
+**Drafts written so far** (in [sections/](sections/); each marks what is still **[TO FILL]**):
+- [3.3 Machine translation](sections/3.3_machine_translation.md)
+- [5.1 Evaluation protocol and 5.2 Leakage prevention](sections/5.1-5.2_protocol_and_leakage.md)
+- [Appendix B: Reproducibility](sections/appendix_b_reproducibility.md)
+
 ---
 
 ## Coverage of the brief
@@ -48,8 +53,11 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 - Why CZ + SL, why not BCS or SK (D01). Why EN is a control and not a parallel reference.
 - Whether any subsampling was done, and the criteria if so (the brief asks for this explicitly).
 ### 3.3 Machine translation
-- System and decoding settings (D02, O6), what metadata is stored, the optional extra systems.
-- Spot-check procedure and findings: ~30 pairs per language, with a few illustrative examples.
+**Draft:** [sections/3.3_machine_translation.md](sections/3.3_machine_translation.md). Waits on the LLM judge's results.
+- System and decoding settings (D02, D12), what metadata is stored, the optional extra systems.
+- Transcriber notes removed before translation, kept as metadata (D14).
+- Automatic failure flags: 91 of 5,176 flagged, kept rather than filtered (D16). **Tables 3.3a–b:** flags per language, flagged examples.
+- LLM fidelity check, grounded in the source (D18): 100 random translations per language + every flagged one, calibrated with planted errors. Sentiment is not checked here: that is H1.
 ### 3.4 Exploratory analysis
 - **Figure 1:** label distributions; sentence-length distributions for originals vs. translations.
 
@@ -70,9 +78,11 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 
 ## 5. Experimental setup
 ### 5.1 Evaluation protocol
-- 5-fold stratified (grouped?) CV (D03, O1, O2). How the dev split is drawn (O3). **Figure 2:** diagram of a single fold showing train/dev/test for originals, translations and EN.
+**Draft:** [sections/5.1-5.2_protocol_and_leakage.md](sections/5.1-5.2_protocol_and_leakage.md). Figure 2 still to draw.
+- 5-fold CV instead of the official split (D03). Folds stratified and grouped by document and near-duplicate, made per language and combined; dev = a tenth of each fold's training part (D15). **Table 5.1:** fold composition. **Figure 2:** diagram of a single fold showing train/dev/test for originals, translations and EN.
 ### 5.2 Leakage prevention
-- Never score the translation of a training sentence; out-of-fold embeddings only; no back-translation (D06); no published checkpoint on our folds (O4); the automated leakage check in data.py.
+- Never score the translation of a training sentence; out-of-fold embeddings only; no back-translation (D06); no published checkpoint on our folds (O4); the automated leakage check in data.py (D15).
+- Classical track to confirm in the draft: TF-IDF/SVD/scalers fitted on each fold's training part only.
 ### 5.3 Metrics and statistical tests
 - Classification: macro-F1, Cohen's κ between original and MT predictions, label-change matrix, McNemar (paired correctness), bootstrap 95% CIs.
 - Clustering: pair co-assignment, ARI (original vs. MT clusterings), NMI vs. gold, silhouette, stability across seeds.
@@ -102,7 +112,8 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 ## 8. Limitations
 Draw from PROJECT.md §6, plus anything we find during the work:
 no reference translations; one main MT system; sentence-level labels without speech context; noisy positive class in SL;
-annotator agreement differs between CZ and SL; EN control from a different parliament; circular clustering in Alternative B.
+annotator agreement differs between CZ and SL; EN control from a different parliament; circular clustering in Alternative B;
+translation quality judged by an LLM, not by speakers of the languages (D18); flagged translations kept (D16).
 
 ## 9. Conclusion and future work
 
@@ -118,5 +129,6 @@ annotator agreement differs between CZ and SL; EN control from a different parli
 | Stanza / spaCy models | tools | _check_ | lemmatisation |
 
 ## Appendix B: Reproducibility
+**Draft:** [sections/appendix_b_reproducibility.md](sections/appendix_b_reproducibility.md). Waits on XLM-R, metrics and runtimes.
 - Pointer to the README run instructions, the configs, the committed fold assignments, and the committed translations.
 - The three run profiles (D10): which numbers a CPU-only reader can recompute, and which come from committed GPU outputs. Include rough runtimes for each profile on GPU and CPU.
