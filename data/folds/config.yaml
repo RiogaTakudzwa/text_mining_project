@@ -1,0 +1,9 @@
+seed: 0
+smoke_per_group: 50
+folds:
+  n_splits: 5
+  dev_splits: 10
+  eval_langs:
+  - CZ
+  - SL
+  - EN

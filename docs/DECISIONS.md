@@ -104,6 +104,16 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Alternatives considered:** delete notes and note-only rows outright (loses information); keep everything (MT hallucinations end up in the results); language-specific rules for closing brackets (guesswork in languages we don't speak).
 - **Report section:** 3.1 Data, 3.3 Translation, 8 Limitations
 
+### D15: Fold design (resolves O1, O2, O3)
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09
+- **Decision:** 5 folds, made separately for each evaluated language (CZ, SL, EN; not the additional test sets) with `StratifiedGroupKFold` (stratified by label, seed 0), then combined: fold *k* = CZ fold *k* + SL fold *k* + EN fold *k*. Within each fold's training part, a tenth becomes dev, split the same grouped, stratified way. A group is a document, identified by `(lang, orig_split, document_id)` because of D13, **merged with every near-duplicate sentence** (same text ignoring case and punctuation). SK, BCS and the additional test sets are `train` in every fold and never evaluated. `note_only` rows are left out. data.py runs a leakage check, and never overwrites `assignments.csv`: it regenerates the folds and fails if they differ.
+- **Why:** every sentence gets exactly one out-of-fold prediction (D03), so all 181 SL positives are evaluated instead of 25. Folds per language keep each language's label mix in every fold (CZ 67–68, SL 36–37, EN 130–131 positives per fold). Grouping (O1) keeps sentences from one speech on the same side of a split. Near-duplicates had to be grouped too: the MPs' oath appears twice in CZ, from different documents, and would otherwise leak from train to test. English in the same scheme (O2) gives native EN out-of-fold predictions under identical conditions, and XLM-R needs one run per fold, not per language. A dev split inside each fold (O3) keeps model selection off the test fold.
+- **How the models use it:** sparse models train one model per language on that language's `train` rows of fold *k*. Fold *k*'s EN model scores both the EN test rows and the translations of CZ/SL test rows. XLM-R trains one model per fold on all `train` rows, every language mixed.
+- **Checked:** the leakage check catches a document or near-duplicate split across roles, a sentence never tested or tested twice, and note-only rows. Each was planted on purpose and caught. Rerunning reproduces the file byte for byte.
+- **Alternatives considered:** holding out CZ and SL entirely (zero-shot): no CV needed and no leakage, but the model would know English and not Czech, so a better score on translations could mean "the model knows English better", not "MT keeps sentiment". The sparse baseline couldn't run at all. Could be an optional extra. Also considered: folds on all languages pooled (the label mix per language would drift between folds), and dev as the next fold round-robin (leaves only 60% for training).
+- **Caveat:** an EN near-duplicate pair carries different labels (Negative vs Neutral; `EN-train-453033-1584`, `EN-train-452719-1045`), a small sign of annotation noise.
+- **Report section:** 5.1 Evaluation protocol, 5.2 Leakage prevention
+
 ### D16: Translation checks flag failures, never filter them
 - **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09
 - **Decision:** `src/check_translations.py` scores every translation and flags likely MT *failures*: LaBSE similarity between source and translation below 0.75 (meaning lost), a length ratio outside 0.6–1.8 (something dropped or added), a 3-word sequence repeated 3+ times and more often than in the source (a loop), and two different sources collapsing into one translation. Flags go in `qa.csv`; **no row is dropped**. The analysis reports results on all translations and, as a sensitivity check, without flagged ones. A spot-check sheet (`spotcheck.csv`: 30 random translations per language for an unbiased error rate, plus every flagged one) is filled in by hand and never overwritten.
@@ -124,16 +134,16 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 
 ## Open: decide before or during M0
 
-### O1: Group folds by `document_id`?
+### O1: Group folds by `document_id`? (resolved by D15)
 - **Recommendation:** yes. Use `StratifiedGroupKFold` with `document_id` as the group.
 - **Why it matters:** Sentences from the same speech share speaker, topic and phrasing. If they fall on both sides of a split, test scores come out too high. This is a subtle form of train/test leakage, and the brief asks us to prevent leakage.
 - **Check first:** how many sentences each document has. If most documents have one sentence, grouping changes little.
 - **Checked (2026-12-09):** most documents have one sentence. Documents with more than one sentence: CZ 114 (243 sentences), SL 30 (60), EN 27 (55); at most 5 sentences in a document. `document_id` is only meaningful **within a split** (see D13), so group by `(orig_split, document_id)`, never by `document_id` alone, which would merge unrelated speeches. A few "documents" even have more than one speaker. Grouping is cheap and still worth doing for CZ.
 
-### O2: Put the EN subset in the same 5-fold scheme
+### O2: Put the EN subset in the same 5-fold scheme (resolved by D15)
 - **Recommendation:** yes. XLM-R trains on EN, so scoring native EN fairly needs EN out-of-fold predictions too. Each XLM-R run *k* holds out fold *k* of CZ, SL and EN at once: 5 fine-tuning runs in total, not 15.
 
-### O3: How each fold's dev split is drawn
+### O3: How each fold's dev split is drawn (resolved by D15)
 - **Options:** (a) a stratified (grouped) 10% of the training folds; (b) the next fold round-robin, which leaves only 60% for training.
 - **Recommendation:** (a). Decide whether dev comes only from CZ/SL/EN or also from the other ParlaSent subsets.
 

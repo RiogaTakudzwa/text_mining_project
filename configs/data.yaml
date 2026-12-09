@@ -1,3 +1,7 @@
 # src/data.py
 seed: 0
 smoke_per_group: 50   # smoke mode: sentences per (lang, orig_split) group
+folds:                # DECISIONS D15
+  n_splits: 5
+  dev_splits: 10      # dev = 1/10 of each fold's training part, grouped and stratified like the folds
+  eval_langs: [CZ, SL, EN]

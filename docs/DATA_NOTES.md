@@ -13,7 +13,8 @@ Add to this file whenever you find something new.
 4. **Labels are already integers:** `Negative=0, Neutral=1, Positive=2` (`src.common.LABELS`). The 6-level annotation behind each one is in `label6` (e.g. `M_Negative` = mixed, leaning negative; `P_Neutral` = no sentiment, leaning positive), with each annotator's own label in `annotator1` and `annotator2`.
 5. **Translation quality flags:** `data/translations/nllb600m/qa.csv` flags 91 likely MT failures (D16). Don't drop them by default; report with and without.
 6. **Translations:** `data/translations/nllb600m/{CZ,SL}.jsonl`, keyed by `uid`, one row per non-note-only sentence. `src_text` equals the table's `sentence`.
-7. **For the EDA notebook:** the table is a better starting point than loading ParlaSent from Hugging Face, because it has the uids and the cleaning. Run `python -m src.data --config configs/data.yaml`. It stops at the fold step for now (O1–O3), but writes the table first.
+7. **Folds:** `data/folds/assignments.csv` (`fold, uid, role`). For fold *k*, train each language's model on that language's `role == "train"` rows. Tune on `dev`, and predict `test`. Fold *k*'s EN model also scores the translations of fold *k*'s CZ/SL test sentences. SK, BCS and the additional test sets appear only as `train`: ignore them unless you want them (D15).
+8. **For the EDA notebook:** the table is a better starting point than loading ParlaSent from Hugging Face, because it has the uids and the cleaning. Run `python -m src.data --config configs/data.yaml`.
 
 ## Transcriber notes (D14)
 
@@ -37,6 +38,12 @@ Some sentences contain bracketed text that is not speech:
 - In each subset, all 546 dev and test rows reuse the `(document_id, sentence_id)` pair of an unrelated train row, with a different speaker and date. Within one split the pair is unique.
 - So `uid = <lang>-<orig_split>-<document_id>-<sentence_id>`, e.g. `CZ-train-200-457`.
 - For grouped folds (O1), group by `(orig_split, document_id)`. Most documents have only one sentence anyway.
+
+## Duplicates and label noise (D15)
+
+- **Near-duplicates.** Three pairs of near-identical sentences (ignoring case and punctuation) come from different documents: two in CZ, including the MPs' oath, and one in EN. Each pair is kept in the same fold, so neither copy can leak into the other's training data.
+- **Label noise.** The EN pair has different labels (Negative vs Neutral): the same quote, annotated twice.
+- **BCS notes.** BCS marks transcriber notes with slashes rather than brackets: `… /Govornik nije uključen, ne razumije se./…` ("speaker not switched on, can't be understood"). These aren't cleaned, since BCS is training data only.
 
 ## How the dataset was built (Mochtak, Rupnik & Ljubešić 2023, §3)
 
