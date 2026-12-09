@@ -1,0 +1,17 @@
+# src/translate.py: NLLB-200 600M distilled, CZ/SL -> EN (DECISIONS D02, D12)
+system: nllb600m                     # folder name, and the variant name mt-nllb600m
+model_id: facebook/nllb-200-distilled-600M
+model_revision: f8d333a098d19b4fd9a8b18f94170487ad3f821d   # pinned Hugging Face commit
+tgt_code: eng_Latn
+langs:                               # ParlaSent lang -> NLLB source code
+  CZ: ces_Latn
+  SL: slv_Latn
+
+# Decoding (DECISIONS D12). Deterministic: beam search, no sampling.
+num_beams: 4
+max_new_tokens: 256                  # far above the longest expected output; outputs that hit it are reported
+max_source_tokens: 512               # longer sources stop the run instead of being truncated
+batch_size: 32
+dtype: float32                       # full precision: half precision can change beam-search outputs
+
+smoke_max_per_lang: 20

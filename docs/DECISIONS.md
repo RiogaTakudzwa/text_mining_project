@@ -82,6 +82,13 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Why:** each task-based stream contained exactly one GPU job, so the person without a GPU would have written training code they couldn't run. With this split, each of us owns one side of every baseline-vs-alternative comparison, and the models are evaluated by the person who didn't build them.
 - **Alternatives considered:** one person per task (classification vs. clustering), which was the first plan.
 
+### D12: MT decoding parameters (resolves O6)
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09
+- **Decision:** NLLB-200 600M distilled at Hugging Face commit `f8d333a`, float32, beam search with 4 beams, no sampling, `max_new_tokens=256`, no source truncation (a source over 512 tokens stops the run). Every sentence of CZ and SL is translated (all splits), one sentence at a time with no document context. Settings live in `configs/translate_nllb.yaml` and are repeated in every translation row.
+- **Why:** deterministic decoding makes the translations reproducible: a rerun on the same machine gives identical output (checked). ParlaSent sentences are short (≤ 261 characters), so 256 new tokens is far above any real output. An output that hits the limit is a degenerate loop and gets reported, and none did. float32 because half precision can change beam-search results. The full run takes about 3 minutes on the RTX 5060 Ti, so there is no speed reason to cut corners.
+- **Alternatives considered:** greedy decoding (slightly lower quality, no time to save); larger beams (little gain for short sentences); fp16 (faster, but less reproducible).
+- **Report section:** 3.3 Translation, 5.4 Implementation details
+
 ### D13: `uid` = `<lang>-<orig_split>-<document_id>-<sentence_id>`
 - **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09
 - **Decision:** e.g. `CZ-train-200-457`. The two additional test sets get `orig_split = addtest` (e.g. `EN-addtest-…`). `lang` for the BCS subset is `BCS`. data.py checks that the uids are unique.
@@ -130,7 +137,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 ### O5: Add a "translate-train" sparse condition?
 - Train TF-IDF + LR on the *translated* training folds of CZ/SL and test on the translated test fold. This removes the UK-domain confound in D05, because the same sentences and labels are used and only the language changes. It is not augmentation (D06), because translated and original data are never mixed in one model. Cost: little, since the translations already exist.
 
-### O6: MT decoding parameters
+### O6: MT decoding parameters (resolved by D12)
 - Beam size, `max_new_tokens`, and how to handle sentences longer than the model limit. Fix these before translating anything, and record them in every translation row.
 
 ### O8: How to ship the XLM-R out-of-fold embeddings
@@ -144,6 +151,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 
 ### O7: Licence of committed translations
 - ParlaSent is CC BY-SA 4.0. Our translations are derivative work, so if we commit them to this public repo they must carry the same licence and attribution. Add a `data/translations/LICENSE` note.
+- **Done (2026-12-09):** `data/translations/LICENSE` added with the translations.
 
 ### O10: Transcriber notes in the sentences (`[[...]]`) (resolved by D14: notes kept as metadata instead of option (a))
 - Some ParlaSent sentences contain transcriber notes: timestamps (`[[(12.20 hodin)]]`), stage directions (`[[(V sále je hlučno.)]]`), interjections. CZ: 33 sentences, 21 of them *only* a note (all labelled Neutral). The closing brackets are not always balanced (`[[(Velmi důrazně.)]`), so match `]]?`. SL: 17 sentences, none only a note.
