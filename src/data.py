@@ -11,7 +11,7 @@ import shutil
 import urllib.request
 from pathlib import Path
 
-from src.common import LABEL2ID, ROOT, Paths, load_config, save_config
+from src.common import LABEL2ID, LABELS, ROOT, Paths, load_config, save_config
 
 HF_REPO = "classla/ParlaSent"
 # Pinned so every machine gets byte-identical data. To update: change the commit and the sizes below.
@@ -151,6 +151,121 @@ def smoke_subset(t: "pd.DataFrame", n: int, seed: int) -> "pd.DataFrame":
     return t.loc[sorted(keep)].reset_index(drop=True)
 
 
+def text_key(sentences: "pd.Series") -> "pd.Series":
+    """Case- and punctuation-insensitive form of a sentence, for finding near-duplicates."""
+    return sentences.str.lower().str.replace(r"\W+", " ", regex=True).str.strip()
+
+
+def make_groups(part: "pd.DataFrame") -> "pd.Series":
+    """Rows that must stay in the same fold: one document (D13: a document is only identified within a
+    split), merged with any other row whose sentence is a near-duplicate (e.g. the MPs' oath)."""
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    docs = "doc:" + part["lang"] + "-" + part["orig_split"] + "-" + part["document_id"].astype(str)
+    for doc, key in zip(docs, "text:" + text_key(part["sentence"])):
+        parent[find(doc)] = find(key)
+    return docs.map(find)
+
+
+def make_folds(table: "pd.DataFrame", cfg: dict, seed: int) -> "pd.DataFrame":
+    """Long-format fold assignments: fold, uid, role (DECISIONS D15).
+
+    Evaluated languages (CZ, SL, EN; not their addtest rows) are split per language into n_splits
+    folds, stratified by label and grouped (make_groups). Fold k = fold k of each language, so every
+    fold mixes languages. Within each fold's training part, 1/dev_splits becomes dev, the same way.
+    Every other usable row (SK, BCS, the additional test sets) is train in every fold.
+    note_only rows are left out entirely.
+    """
+    import pandas as pd
+    from sklearn.model_selection import StratifiedGroupKFold
+
+    usable = table[~table["note_only"]]
+    is_eval = usable["lang"].isin(cfg["eval_langs"]) & (usable["orig_split"] != "addtest")
+    evaluated, extra = usable[is_eval], usable[~is_eval]
+
+    parts = []
+    for lang in cfg["eval_langs"]:
+        part = evaluated[evaluated["lang"] == lang]
+        groups = make_groups(part)
+        outer = StratifiedGroupKFold(n_splits=cfg["n_splits"], shuffle=True, random_state=seed)
+        for fold, (rest_i, test_i) in enumerate(outer.split(part, part["label"], groups)):
+            rest = part.iloc[rest_i]
+            inner = StratifiedGroupKFold(n_splits=cfg["dev_splits"], shuffle=True, random_state=seed)
+            train_i, dev_i = next(inner.split(rest, rest["label"], groups.iloc[rest_i]))
+            for role, uids in (("train", rest["uid"].iloc[train_i]), ("dev", rest["uid"].iloc[dev_i]),
+                               ("test", part["uid"].iloc[test_i])):
+                parts.append(pd.DataFrame({"fold": fold, "uid": uids.values, "role": role}))
+    for fold in range(cfg["n_splits"]):
+        parts.append(pd.DataFrame({"fold": fold, "uid": extra["uid"].values, "role": "train"}))
+
+    folds = pd.concat(parts, ignore_index=True)
+    order = pd.Series(range(len(table)), index=table["uid"])  # sort like the table: stable, diffable file
+    folds = folds.assign(_pos=folds["uid"].map(order)).sort_values(["fold", "_pos"])
+    return folds.drop(columns="_pos").reset_index(drop=True)
+
+
+def check_folds(folds: "pd.DataFrame", table: "pd.DataFrame", cfg: dict) -> None:
+    """Leakage check (WORKPLAN M0). Collects every problem, then raises."""
+    import pandas as pd
+
+    t = table.set_index("uid")
+    problems = []
+    if not folds["uid"].isin(t.index).all():
+        problems.append("uids that are not in the table")
+    if t.loc[folds["uid"], "note_only"].any():
+        problems.append("note_only rows in the folds")
+    if folds.duplicated(["fold", "uid"]).any():
+        problems.append("a uid with two roles in the same fold")
+
+    tested = folds[folds["role"] == "test"]
+    evaluated = t[~t["note_only"] & t["lang"].isin(cfg["eval_langs"]) & (t["orig_split"] != "addtest")]
+    counts = tested["uid"].value_counts()
+    if set(counts.index) != set(evaluated.index) or (counts != 1).any():
+        problems.append("an evaluated sentence that is not in exactly one test fold")
+    held = folds[folds["role"] != "train"]
+    if not t.loc[held["uid"], "lang"].isin(cfg["eval_langs"]).all():
+        problems.append("a non-evaluated sentence in dev or test")
+
+    groups = make_groups(evaluated.reset_index())
+    groups.index = evaluated.index
+    keys = text_key(t["sentence"])
+    for fold, f in folds.groupby("fold"):
+        roles = f.set_index("uid")["role"]
+        g = pd.DataFrame({"group": groups.reindex(roles.index), "role": roles}).dropna()
+        if (g.groupby("group")["role"].nunique() > 1).any():
+            problems.append(f"fold {fold}: a document or near-duplicate split across roles")
+        by_role = {r: set(keys.loc[roles.index[roles == r]]) for r in ("train", "dev", "test")}
+        if by_role["test"] & (by_role["train"] | by_role["dev"]) or by_role["dev"] & by_role["train"]:
+            problems.append(f"fold {fold}: the same sentence text in two roles")
+    if problems:
+        raise AssertionError("Leakage check failed: " + "; ".join(problems))
+
+
+def write_or_verify_folds(folds: "pd.DataFrame", path: Path) -> None:
+    """Never overwrite committed folds (WORKPLAN §3): if the file exists, the regenerated folds must match."""
+    import pandas as pd
+
+    if path.exists():
+        old = pd.read_csv(path)
+        if old.equals(folds):
+            print(f"Folds match the existing {path.relative_to(ROOT)}")
+            return
+        raise RuntimeError(
+            f"Regenerated folds differ from {path.relative_to(ROOT)}. The folds must never change silently: "
+            "every result depends on them. Usually this means a different scikit-learn version or changed "
+            "data. If the change is intended, delete the file, rerun, and redo every downstream stage.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    folds.to_csv(path, index=False)
+    print(f"Wrote {path.relative_to(ROOT)}")
+
+
 def main(config_path: str, smoke: bool = False) -> None:
     paths = Paths(smoke=smoke)  # all file locations come from here; smoke mode uses a tiny subset
     config = load_config(config_path)
@@ -168,8 +283,17 @@ def main(config_path: str, smoke: bool = False) -> None:
     print("Sentences with transcriber notes:", table[has_notes].groupby("lang").size().to_dict(),
           "| note-only (flagged note_only):", table[table["note_only"]].groupby("lang").size().to_dict())
 
-    # Folds wait on DECISIONS O1 (group by document?), O2 (EN in the CV) and O3 (dev split).
-    raise NotImplementedError("Fold assignments: settle DECISIONS O1-O3 first. The table is written.")
+    folds = make_folds(table, config["folds"], config["seed"])
+    check_folds(folds, table, config["folds"])
+    print("Leakage check passed")
+    write_or_verify_folds(folds, paths.folds)
+    save_config(config, paths.folds.parent)
+
+    test = folds[folds["role"] == "test"].merge(table[["uid", "lang", "label"]], on="uid")
+    summary = test.groupby(["lang", "fold"])["label"].value_counts().unstack(fill_value=0)
+    summary.columns = [LABELS[c] for c in summary.columns]
+    print("Test sentences per fold:\n" + summary.to_string())
+    print("Roles per fold:\n" + folds.groupby(["fold", "role"]).size().unstack().to_string())
 
 
 if __name__ == "__main__":
