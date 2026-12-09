@@ -1,0 +1,13 @@
+system: nllb600m
+model_id: facebook/nllb-200-distilled-600M
+model_revision: f8d333a098d19b4fd9a8b18f94170487ad3f821d
+tgt_code: eng_Latn
+langs:
+  CZ: ces_Latn
+  SL: slv_Latn
+num_beams: 4
+max_new_tokens: 256
+max_source_tokens: 512
+batch_size: 32
+dtype: float32
+smoke_max_per_lang: 20

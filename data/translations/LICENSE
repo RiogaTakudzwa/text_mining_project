@@ -1,0 +1,7 @@
+Machine translations in this folder are derived from ParlaSent
+(Mochtak, Rupnik & Ljubešić, 2023; https://huggingface.co/datasets/classla/ParlaSent),
+which is licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+
+As derivative work, these translations are released under the same licence, CC BY-SA 4.0.
+Changes: each source sentence (field src_text) was machine-translated into English (field mt_text)
+with the model named in model_id. No manual edits were made.
