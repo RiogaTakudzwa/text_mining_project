@@ -104,6 +104,13 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Alternatives considered:** delete notes and note-only rows outright (loses information); keep everything (MT hallucinations end up in the results); language-specific rules for closing brackets (guesswork in languages we don't speak).
 - **Report section:** 3.1 Data, 3.3 Translation, 8 Limitations
 
+### D16: Translation checks flag failures, never filter them
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09
+- **Decision:** `src/check_translations.py` scores every translation and flags likely MT *failures*: LaBSE similarity between source and translation below 0.75 (meaning lost), a length ratio outside 0.6–1.8 (something dropped or added), a 3-word sequence repeated 3+ times and more often than in the source (a loop), and two different sources collapsing into one translation. Flags go in `qa.csv`; **no row is dropped**. The analysis reports results on all translations and, as a sensitivity check, without flagged ones. A spot-check sheet (`spotcheck.csv`: 30 random translations per language for an unbiased error rate, plus every flagged one) is filled in by hand and never overwritten.
+- **Why:** a translation that is faithful but shifts sentiment is exactly what we measure (H1), so filtering on anything sentiment-related would erase the result. Flags only catch technical failures. Even those aren't dropped: they are more common among Negative sentences (2.0–2.2% vs 0.6–1.2% for Positive), so removing them would shift the label mix of what remains. Result on the NLLB translations: 91 of 5,176 flagged (1.8%): CZ 48, SL 43. Typical failures: invented idioms, names translated as words (Babiš → "Grandma"), loops. Same flags on CPU and GPU (similarities differ by ≤ 0.001).
+- **Alternatives considered:** dropping flagged rows (biases the label mix); a reference-free MT quality model such as COMET-QE (heavier, and LaBSE is already a project dependency); checking that numbers survive (tested: mostly false alarms, since NLLB rewrites dates and numbers correctly); detecting leftover source-language letters (tested: almost all are names, correctly kept).
+- **Report section:** 3.3 Translation, 8 Limitations. Figures: `results/figures/audit_mt_*.png`.
+
 ---
 
 ## Open: decide before or during M0

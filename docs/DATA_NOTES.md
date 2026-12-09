@@ -1,5 +1,7 @@
 # Data notes: what we found in ParlaSent
 
+**Figures:** [notebooks/data_audit.ipynb](../notebooks/data_audit.ipynb) shows most of what's below as charts (label mix, annotator agreement, lengths, translation quality). The PNGs are in `results/figures/audit_*.png`.
+
 Things we learned about the data that affect the code downstream. The *why* behind each choice is in [DECISIONS.md](DECISIONS.md).
 Add to this file whenever you find something new.
 
@@ -8,9 +10,10 @@ Add to this file whenever you find something new.
 1. **Read `sentence`, not `sentence_raw`.** `sentence` has the transcriber notes taken out (D14).
 2. **Drop `note_only` rows first:** `table = table[~table.note_only]`. There are 29 of them (CZ 24, EN 5), and their `sentence` is empty. They have no translations, and they will not be in the folds.
 3. **Join on `uid`, never on `(document_id, sentence_id)`.** Those IDs repeat across splits (see below).
-4. **Labels are already integers:** `Negative=0, Neutral=1, Positive=2` (`src.common.LABELS`).
-5. **Translations:** `data/translations/nllb600m/{CZ,SL}.jsonl`, keyed by `uid`, one row per non-note-only sentence. `src_text` equals the table's `sentence`.
-6. **For the EDA notebook:** the table is a better starting point than loading ParlaSent from Hugging Face, because it has the uids and the cleaning. Run `python -m src.data --config configs/data.yaml`. It stops at the fold step for now (O1–O3), but writes the table first.
+4. **Labels are already integers:** `Negative=0, Neutral=1, Positive=2` (`src.common.LABELS`). The 6-level annotation behind each one is in `label6` (e.g. `M_Negative` = mixed, leaning negative; `P_Neutral` = no sentiment, leaning positive), with each annotator's own label in `annotator1` and `annotator2`.
+5. **Translation quality flags:** `data/translations/nllb600m/qa.csv` flags 91 likely MT failures (D16). Don't drop them by default; report with and without.
+6. **Translations:** `data/translations/nllb600m/{CZ,SL}.jsonl`, keyed by `uid`, one row per non-note-only sentence. `src_text` equals the table's `sentence`.
+7. **For the EDA notebook:** the table is a better starting point than loading ParlaSent from Hugging Face, because it has the uids and the cleaning. Run `python -m src.data --config configs/data.yaml`. It stops at the fold step for now (O1–O3), but writes the table first.
 
 ## Transcriber notes (D14)
 

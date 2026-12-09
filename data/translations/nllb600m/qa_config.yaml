@@ -1,0 +1,13 @@
+system: nllb600m
+langs:
+- CZ
+- SL
+labse_model: sentence-transformers/LaBSE
+labse_revision: 836121a0533e5664b21c7aacc5d22951f2b8b25b
+min_labse_sim: 0.75
+len_ratio_range:
+- 0.6
+- 1.8
+loop_min_repeats: 3
+spotcheck_random_per_lang: 30
+seed: 0
