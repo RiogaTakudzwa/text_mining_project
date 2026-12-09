@@ -158,3 +158,4 @@ LaBSE embeddings aren't committed. The classical track regenerates them on CPU w
 - **Before opening a PR,** run `python run_pipeline.py --profile smoke --only <your stage>`. It should finish in minutes on CPU.
 - **After rerunning a GPU-heavy stage** (`translate`, `classify_xlmr`), commit its outputs. The reproduce profile, which the lecturer will use, depends on them.
 - **Decisions:** when you choose between alternatives, add an entry to DECISIONS.md in the same PR. Those entries become the "why" in the report.
+- **Project log:** at the end of each working day, add a dated entry at the top of [PROJECT_LOG.md](PROJECT_LOG.md): what you did, what you decided, what the other person needs to know, what's next. After pulling, read the entries since your last one.

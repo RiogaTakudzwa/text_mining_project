@@ -1,0 +1,64 @@
+# Appendix B: Reproducibility
+
+> Draft, 2026-12-09 (Takudzwa). Sources: README, DECISIONS D10, D12, D15, D16, D18. Items marked **[TO FILL]** wait on
+> later components.
+
+All code, configuration and intermediate results are in the project repository
+(`github.com/RiogaTakudzwa/text_mining_project`). The README gives the commands; this appendix lists what is fixed, what
+is committed, and which numbers a reader can recompute on which hardware.
+
+**Pinned inputs.** Every external resource is pinned to an exact version, so a rerun reads the same bytes:
+
+| Resource | Version |
+|---|---|
+| ParlaSent (`classla/ParlaSent`, Hugging Face) | commit `0587c2b` |
+| NLLB-200 distilled 600M (`facebook/nllb-200-distilled-600M`) | commit `f8d333a` |
+| LaBSE (`sentence-transformers/LaBSE`) | commit `836121a` |
+| XLM-R base (`xlm-roberta-base`) | **[TO FILL]** |
+| LLM fidelity judge | `claude-opus-5-5`, prompt version `fidelity-v1` |
+
+**Setup.** `python3 setup_env.py` creates a virtual environment and installs the PyTorch build that matches the machine:
+CUDA 12.8 when an NVIDIA GPU is found, CPU-only otherwise. It then installs the remaining requirements and downloads the
+Stanza models and the ParlaSent files. The same code runs on every machine; only the PyTorch build differs (D10).
+Development used Python 3.12, PyTorch 2.11 (CUDA 12.8), Transformers 5.27, sentence-transformers 6.3, scikit-learn 1.9 and
+pandas 3.1 on an RTX 5060 Ti (16 GB). **[TO FILL: exact versions pinned in `requirements.txt`.]**
+
+**Configuration.** Every pipeline stage reads one YAML file in `configs/` and writes a copy of it next to its outputs, so
+each result file sits beside the settings that produced it. All random choices use seed 0 unless a configuration says
+otherwise.
+
+**Committed artefacts.** Outputs that need a GPU, cost money, or must stay fixed are committed. Everything else is
+recomputed.
+
+| Artefact | Path | Why committed |
+|---|---|---|
+| Fold assignments | `data/folds/assignments.csv` | fixed evaluation protocol; regenerated and compared byte for byte on every run |
+| NLLB translations | `data/translations/nllb600m/{CZ,SL}.jsonl` | GPU stage |
+| Translation flags, judged sample | `data/translations/nllb600m/{qa,spotcheck}.csv` | fixed sample for the judge |
+| LLM fidelity judgments | `data/translations/nllb600m/judge/` | paid API calls; not exactly reproducible |
+| XLM-R predictions and out-of-fold embeddings | **[TO FILL]** | five GPU fine-tuning runs |
+| Metrics | `results/metrics/` **[TO FILL]** | the reported numbers |
+
+The translations are derivative work of ParlaSent and are released under the same licence (CC BY-SA 4.0).
+
+**Run profiles.** `run_pipeline.py` runs the stages in a fixed order, in one of three profiles (D10):
+
+| Profile | What it runs | Hardware | Runtime |
+|---|---|---|---|
+| `reproduce` (default) | Every stage except translation and XLM-R fine-tuning, which are read from the committed files. Recomputes the flags, LaBSE embeddings, sparse models, clustering and every reported metric. | CPU | **[TO FILL]** |
+| `full` | Every stage from scratch. | NVIDIA GPU | **[TO FILL]** (translation: about 3 min) |
+| `smoke` | Every stage on a small sample (50 sentences per subset and original split), written to separate folders. It only checks that the code runs end to end. | CPU | minutes |
+
+A reader with a CPU-only laptop can therefore recompute every number in the report from the committed GPU outputs, and a
+reader with a GPU can also regenerate those outputs. The LLM fidelity check is not part of any profile, because it needs
+API credentials and costs money (`python -m src.judge_translations --config configs/judge_translations.yaml` plans the
+requests without sending them). Its answers are read from the committed file.
+
+**Determinism checks.**
+
+- Rerunning translation on the same machine reproduced every translation exactly.
+- The fold builder reproduces the committed assignments byte for byte.
+- The failure flags are identical on CPU and GPU (LaBSE similarities differ by at most 0.001).
+- The LLM judge is not deterministic, so its stored answers are the record. Each answer is keyed on the prompt version,
+  model and texts, so a rerun only adds missing ones.
+- **[TO FILL: XLM-R run-to-run variation across seeds, if measured.]**

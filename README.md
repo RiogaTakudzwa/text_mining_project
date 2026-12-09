@@ -7,6 +7,7 @@ Text Mining and Search, Università Milano-Bicocca, 2026–27.
 - Work plan, module ownership and data contracts: [docs/WORKPLAN.md](docs/WORKPLAN.md)
 - Design decisions and their rationale: [docs/DECISIONS.md](docs/DECISIONS.md)
 - What we found in the data, and what to do about it: [docs/DATA_NOTES.md](docs/DATA_NOTES.md)
+- Who did what, day by day (read it after pulling): [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md)
 - Report outline: [report/OUTLINE.md](report/OUTLINE.md)
 
 ## Installation
