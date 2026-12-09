@@ -8,5 +8,5 @@ min_labse_sim: 0.75        # below: meaning likely lost (about the 1.5% tail; th
 len_ratio_range: [0.6, 1.8]  # characters out / in, outside: something dropped or added
 loop_min_repeats: 3        # a 3-word sequence 3+ times, and more often than in the source
 
-spotcheck_random_per_lang: 30
+spotcheck_random_per_lang: 100   # judged by the LLM (D18); 100 gives about ±6 points on a 10% error rate
 seed: 0

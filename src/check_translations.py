@@ -3,11 +3,13 @@
 Owner: Neural track (Takudzwa)  (see docs/WORKPLAN.md)
 Reads:  data/processed/parlasent.parquet, data/translations/<system>/<lang>.jsonl
 Writes: data/translations/<system>/qa.csv        one row per translation, signals + flags
-        data/translations/<system>/spotcheck.csv  sentences for manual review (never overwritten)
+        data/translations/<system>/spotcheck.csv  the sample the LLM judge reviews (never overwritten)
 
 The flags find *failures* (content invented or dropped, loops), not sentiment changes: a faithful
 translation that shifts sentiment is the effect we measure (H1) and must not be filtered out.
 Flagged rows are kept; the analysis reports results with and without them (DECISIONS D16).
+The spot-check sample (random rows per language, for an unbiased error rate, plus every flagged row) is judged
+for fidelity by src/judge_translations.py, which reads the source language (DECISIONS D18).
 
 Signals (thresholds in the config):
   labse_sim   cosine similarity of LaBSE embeddings of source and translation; low = meaning lost
@@ -22,8 +24,7 @@ from collections import Counter
 
 from src.common import ROOT, Paths, get_device, load_config, save_config
 
-SPOTCHECK_COLUMNS = ["uid", "lang", "label", "why", "src_text", "mt_text",
-                     "adequate", "sentiment_kept", "comment"]  # last three: filled in by hand
+SPOTCHECK_COLUMNS = ["uid", "lang", "label", "why", "src_text", "mt_text"]  # verdicts: judge/fidelity.csv
 
 
 def max_ngram_repeat(text: str, n: int = 3) -> int:
@@ -82,10 +83,10 @@ def main(config_path: str, smoke: bool = False) -> None:
     print(f"Wrote {(out_dir / 'qa.csv').relative_to(ROOT)}")
     print(qa.groupby("lang")[[*flags, "flagged"]].sum().to_string())
 
-    # Spot-check sheet: a random sample per language (an unbiased error rate) plus every flagged row.
+    # Spot-check sample: random rows per language (an unbiased error rate) plus every flagged row.
     sheet = out_dir / "spotcheck.csv"
     if sheet.exists():
-        print(f"{sheet.relative_to(ROOT)} exists and may hold manual judgements: left untouched")
+        print(f"{sheet.relative_to(ROOT)} exists and fixes the judged sample: left untouched")
         return
     n = cfg["spotcheck_random_per_lang"]
     random_uids = set(mt.groupby("lang", group_keys=False)
@@ -93,8 +94,6 @@ def main(config_path: str, smoke: bool = False) -> None:
     pick = mt[mt["uid"].isin(random_uids) | mt["flagged"]].copy()
     pick["why"] = pick.apply(lambda r: ", ".join((["random"] if r["uid"] in random_uids else [])
                                                  + [f for f in flags if r[f]]), axis=1)
-    for col in ("adequate", "sentiment_kept", "comment"):
-        pick[col] = ""
     pick[SPOTCHECK_COLUMNS].to_csv(sheet, index=False)
     print(f"Wrote {sheet.relative_to(ROOT)}: {len(pick)} sentences "
           f"({len(random_uids)} random, {int(pick['flagged'].sum())} flagged)")
