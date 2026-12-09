@@ -5,6 +5,8 @@
     python3 setup_env.py --device cpu   # CPU-only PyTorch (much smaller download)
     python3 setup_env.py --dry-run      # print the commands without running them
 
+Safe to rerun: it reuses the environment and downloads only the data and models that are missing.
+
 To start over, delete the .venv folder and run this again.
 """
 from __future__ import annotations
@@ -58,6 +60,7 @@ def main() -> None:
     parser.add_argument("--torch-index", help="Override the PyTorch wheel index URL (e.g. .../whl/cu126 for older GPUs).")
     parser.add_argument("--venv", default=".venv", help="Virtual environment folder (default: .venv)")
     parser.add_argument("--skip-nlp-models", action="store_true", help="Don't download the Stanza models.")
+    parser.add_argument("--skip-data", action="store_true", help="Don't check for or download the ParlaSent files.")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -65,11 +68,11 @@ def main() -> None:
         sys.exit(f"Python {'.'.join(map(str, MIN_PYTHON))}+ is required; this is {platform.python_version()}.")
 
     device = detect_device() if args.device == "auto" else args.device
-    print(f"[1/5] Device: {device}  ({platform.system()}, Python {platform.python_version()})")
+    print(f"[1/6] Device: {device}  ({platform.system()}, Python {platform.python_version()})")
 
     venv_dir = ROOT / args.venv
     py = venv_python(venv_dir)
-    print(f"[2/5] Virtual environment: {venv_dir}")
+    print(f"[2/6] Virtual environment: {venv_dir}")
     if py.exists():
         print("  already exists, reusing it")
     elif not args.dry_run:
@@ -80,23 +83,30 @@ def main() -> None:
                      f"On Debian/Ubuntu: sudo apt install python{sys.version_info.major}.{sys.version_info.minor}-venv")
     run([py, "-m", "pip", "install", "--upgrade", "pip"], args.dry_run)
 
-    print("[3/5] PyTorch")
+    print("[3/6] PyTorch")
     if device == "mps" and not args.torch_index:
         run([py, "-m", "pip", "install", "torch"], args.dry_run)
     else:
         index = args.torch_index or TORCH_INDEX["cuda" if device == "cuda" else "cpu"]
         run([py, "-m", "pip", "install", "torch", "--index-url", index], args.dry_run)
 
-    print("[4/5] Project requirements")
+    print("[4/6] Project requirements")
     run([py, "-m", "pip", "install", "-r", ROOT / "requirements.txt"], args.dry_run)
 
     if args.skip_nlp_models:
-        print("[5/5] Stanza models: skipped")
+        print("[5/6] Stanza models: skipped")
     else:
-        print(f"[5/5] Stanza models: {', '.join(STANZA_LANGS)}")
+        print(f"[5/6] Stanza models: {', '.join(STANZA_LANGS)}")
         code = ("import stanza; "
                 f"[stanza.download(l, processors='tokenize,pos,lemma', verbose=False) for l in {STANZA_LANGS!r}]")
         run([py, "-c", code], args.dry_run)
+
+    if args.skip_data:
+        print("[6/6] ParlaSent data: skipped")
+    else:
+        print("[6/6] ParlaSent data: data/raw/ (downloads only missing or incomplete files)")
+        run([py, "-c", "import sys; sys.path.insert(0, '.'); from src.data import download_raw; download_raw()"],
+            args.dry_run)
 
     print("\nCheck:")
     run([py, "-c", "import sys; sys.path.insert(0, '.'); import torch; from src.common import get_device; "

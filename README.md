@@ -6,6 +6,7 @@ Text Mining and Search, Università Milano-Bicocca, 2026–27.
 - Project proposal: [PROJECT.md](PROJECT.md)
 - Work plan, module ownership and data contracts: [docs/WORKPLAN.md](docs/WORKPLAN.md)
 - Design decisions and their rationale: [docs/DECISIONS.md](docs/DECISIONS.md)
+- What we found in the data, and what to do about it: [docs/DATA_NOTES.md](docs/DATA_NOTES.md)
 - Report outline: [report/OUTLINE.md](report/OUTLINE.md)
 
 ## Installation
@@ -19,13 +20,14 @@ python3 setup_env.py              # detects an NVIDIA GPU automatically
 source .venv/bin/activate         # Windows: .venv\Scripts\activate
 ```
 
-`setup_env.py` creates `.venv`, installs PyTorch (a CUDA 12.8 build if it finds an NVIDIA GPU, the CPU build otherwise, the default build on macOS), installs `requirements.txt`, and downloads the Stanza models for Czech, Slovenian and English.
+`setup_env.py` creates `.venv`, installs PyTorch (a CUDA 12.8 build if it finds an NVIDIA GPU, the CPU build otherwise, the default build on macOS), installs `requirements.txt`, downloads the Stanza models for Czech, Slovenian and English, and downloads the ParlaSent files into `data/raw/` (about 8 MB, pinned to a fixed dataset revision). It is safe to rerun: it reuses `.venv` and downloads only the files that are missing or incomplete.
 
 | Option | Use it when |
 |---|---|
 | `--device cpu` | You have a GPU but want the smaller CPU-only install |
 | `--torch-index https://download.pytorch.org/whl/cu126` | Your NVIDIA GPU or driver is too old for CUDA 12.8 |
 | `--dry-run` | You want to see the commands before running them |
+| `--skip-data` | You don't want it to check for or download ParlaSent |
 
 Pretrained models (XLM-R, NLLB-200, LaBSE) download from Hugging Face the first time they are used.
 

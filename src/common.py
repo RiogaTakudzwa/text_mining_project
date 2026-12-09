@@ -40,8 +40,11 @@ class Paths:
     def folds(self) -> Path:
         return self.data / "folds" / "assignments.csv"
 
+    def translations_dir(self, system: str) -> Path:
+        return self.data / "translations" / system
+
     def translations(self, system: str, lang: str) -> Path:
-        return self.data / "translations" / system / f"{lang}.jsonl"
+        return self.translations_dir(system) / f"{lang}.jsonl"
 
     def predictions(self, model: str) -> Path:
         return self.results / "predictions" / f"{model}.csv"
@@ -58,6 +61,24 @@ class Paths:
     @property
     def figures(self) -> Path:
         return self.results / "figures"
+
+
+def load_config(path: str | Path) -> dict:
+    """Read a stage's YAML config (paths in configs/ are relative to the repo root)."""
+    import yaml
+
+    path = Path(path)
+    with open(path if path.is_absolute() else ROOT / path, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def save_config(config: dict, out_dir: Path) -> None:
+    """Write a copy of the config next to a stage's outputs (WORKPLAN §3, stage interface)."""
+    import yaml
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with open(out_dir / "config.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump(config, f, sort_keys=False, allow_unicode=True)
 
 
 def get_device() -> str:
