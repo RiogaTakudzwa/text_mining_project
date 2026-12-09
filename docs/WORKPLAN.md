@@ -67,7 +67,7 @@ These formats let us work independently. **Change one only after agreeing with e
 
 | File | Written by | Columns / contents |
 |---|---|---|
-| `data/processed/parlasent.parquet` | data.py | `uid, lang, sentence, label, orig_split, document_id, sentence_id`. One row per sentence, all subsets. `uid` must be unique and stable across runs, and data.py checks this. |
+| `data/processed/parlasent.parquet` | data.py | `uid, lang, sentence, label, orig_split, document_id, sentence_id, sentence_raw, notes, note_only`. One row per sentence, all subsets. `uid` must be unique and stable across runs, and data.py checks this. `sentence` has transcriber notes taken out (D14); `sentence_raw` is ParlaSent's text; `notes` lists what was removed; **drop `note_only` rows before modelling** (29 rows, `sentence` is empty). See [DATA_NOTES.md](DATA_NOTES.md). |
 | `data/folds/assignments.csv` | data.py | `fold, uid, role` where role ∈ {train, dev, test}. Long format, one row per (fold, sentence), so leakage can be checked with a single join. **Committed to git.** |
 | `data/translations/<system>/<lang>.jsonl` | translate.py | `uid, src_text, mt_text, system, model_id, src_code, tgt_code, num_beams, max_new_tokens, lib_versions, created_at`. **Committed** (small, and slow to regenerate exactly). |
 | `results/predictions/<model>.csv` | classify_*.py | `uid, lang, variant, fold, pred, p_neg, p_neu, p_pos`. Out-of-fold only: each row comes from the run where that `uid` was in the test fold. |

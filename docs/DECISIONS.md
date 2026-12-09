@@ -82,6 +82,21 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Why:** each task-based stream contained exactly one GPU job, so the person without a GPU would have written training code they couldn't run. With this split, each of us owns one side of every baseline-vs-alternative comparison, and the models are evaluated by the person who didn't build them.
 - **Alternatives considered:** one person per task (classification vs. clustering), which was the first plan.
 
+### D13: `uid` = `<lang>-<orig_split>-<document_id>-<sentence_id>`
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09
+- **Decision:** e.g. `CZ-train-200-457`. The two additional test sets get `orig_split = addtest` (e.g. `EN-addtest-…`). `lang` for the BCS subset is `BCS`. data.py checks that the uids are unique.
+- **Why:** ParlaSent reuses `(document_id, sentence_id)` pairs across train/dev/test for *unrelated* sentences (546 per subset: every dev and test row shares its pair with a train row from a different speaker and date). The pair is unique only within a split, so the split has to be part of the key. The IDs come from the data itself, so the uid stays stable as long as the dataset revision is pinned (it is, in `src/data.py`).
+- **Alternatives considered:** row index (stable only while the file order is), hash of the sentence text (stable but unreadable).
+- **Report section:** 3.1 Data
+
+### D14: Transcriber notes become metadata, not deleted (resolves O10)
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09 · **Classical track: please review** (it changes the table you read)
+- **Decision:** data.py takes bracketed text (`[..]`, `[[..]]`, unclosed `[[..`, a stray leading `]`) out of `sentence` and keeps it, verbatim, in a new `notes` column. The original text stays in `sentence_raw`. Rows with nothing left but punctuation are kept and flagged `note_only` (CZ 24, EN 5; all Neutral but one Negative), and are left out of translation, folds and analysis. Applied to every language, so originals, translations and the native EN control are treated alike. Only the spaces at a cut are tidied; every other sentence is byte-for-byte ParlaSent (checked).
+- **Why:** the notes are not speech (timestamps, "noise in the hall", "[Interruption.]", Hansard "[Official Report, …]" references), and the paper's own sampling meant to keep only what speakers said (§3.3: "sentences presented by actual speakers"). Left in, they make MT hallucinate: 9 CZ timestamps became an EU-regulation boilerplate sentence. That would count as a label change caused by data noise, not by translation. Keeping them as metadata rather than deleting them loses nothing: some carry cues useful in error analysis (`[[(s úsměvem)]]` "with a smile", `[[(Hovoří důrazně, hlasitě.)]]` "speaks forcefully, loudly"). The rules are structural only, with no language-specific guessing; any bracket pattern they don't cover stops data.py.
+- **Caveats:** annotators labelled `sentence_raw`, so in a few sentences the label may partly reflect a note. One note is a clarification the sentence needs (`50,4 [[(procenta)]] nosnic`: "50.4 [percent] of hens"); it is removed like the others. The paper says nothing about notes or cleaning.
+- **Alternatives considered:** delete notes and note-only rows outright (loses information); keep everything (MT hallucinations end up in the results); language-specific rules for closing brackets (guesswork in languages we don't speak).
+- **Report section:** 3.1 Data, 3.3 Translation, 8 Limitations
+
 ---
 
 ## Open: decide before or during M0
@@ -90,6 +105,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Recommendation:** yes. Use `StratifiedGroupKFold` with `document_id` as the group.
 - **Why it matters:** Sentences from the same speech share speaker, topic and phrasing. If they fall on both sides of a split, test scores come out too high. This is a subtle form of train/test leakage, and the brief asks us to prevent leakage.
 - **Check first:** how many sentences each document has. If most documents have one sentence, grouping changes little.
+- **Checked (2026-12-09):** most documents have one sentence. Documents with more than one sentence: CZ 114 (243 sentences), SL 30 (60), EN 27 (55); at most 5 sentences in a document. `document_id` is only meaningful **within a split** (see D13), so group by `(orig_split, document_id)`, never by `document_id` alone, which would merge unrelated speeches. A few "documents" even have more than one speaker. Grouping is cheap and still worth doing for CZ.
 
 ### O2: Put the EN subset in the same 5-fold scheme
 - **Recommendation:** yes. XLM-R trains on EN, so scoring native EN fairly needs EN out-of-fold predictions too. Each XLM-R run *k* holds out fold *k* of CZ, SL and EN at once: 5 fine-tuning runs in total, not 15.
@@ -118,3 +134,9 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 
 ### O7: Licence of committed translations
 - ParlaSent is CC BY-SA 4.0. Our translations are derivative work, so if we commit them to this public repo they must carry the same licence and attribution. Add a `data/translations/LICENSE` note.
+
+### O10: Transcriber notes in the sentences (`[[...]]`) (resolved by D14: notes kept as metadata instead of option (a))
+- Some ParlaSent sentences contain transcriber notes: timestamps (`[[(12.20 hodin)]]`), stage directions (`[[(V sále je hlučno.)]]`), interjections. CZ: 33 sentences, 21 of them *only* a note (all labelled Neutral). The closing brackets are not always balanced (`[[(Velmi důrazně.)]`), so match `]]?`. SL: 17 sentences, none only a note.
+- **Why it matters:** NLLB hallucinates on note-only input: 9 CZ timestamps became "This Regulation shall enter into force on the twentieth day following that of its publication in the Official Journal of the European Union." Notes inside a sentence are sometimes dropped and sometimes kept. These are artefacts of the data, not the MT effect we are measuring, but they would still count as label changes.
+- **Options:** (a) strip `[[...]]` from every sentence in data.py, and drop the sentences that become empty (CZ loses 21 of 2,600, all Neutral); (b) keep the text as it is, and exclude note-only sentences from the analysis; (c) keep everything and discuss it as an MT failure mode.
+- **Recommendation:** (a), applied to all languages, so originals, translations and the native EN control are treated the same way. Translation then has to be rerun (3 minutes). Affects the classical track too (preprocessing input), so decide together.
