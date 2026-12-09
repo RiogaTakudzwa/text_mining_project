@@ -41,6 +41,7 @@ so the two of us can work at the same time as long as we agree on the file forma
 |---|---|---|---|---|
 | 0 | `src/data.py` | Download every ParlaSent subset, build one canonical table, assign stable `uid`s, create and save the fixed 5-fold assignments with a leakage check | Neural (reviewed by Classical) | — |
 | 1 | `src/translate.py` | NLLB-600M (and optional M2M/OPUS) inference for CZ/SL → EN, batched on GPU, writes translations and metadata | Neural | 0 |
+| 1b | `src/check_translations.py` | Flags likely MT failures (LaBSE similarity, length, loops, collapsed duplicates) and draws the spot-check sample | Neural | 1 |
 | 2 | `src/classify_xlmr.py` | XLM-R-base fine-tuning, 5 runs (one per fold); writes predictions **and out-of-fold embeddings** of each test fold | Neural | 0, 1 |
 | 3 | `src/embed.py` | LaBSE sentence embeddings for originals and translations | Neural | 0, 1 |
 | 4 | `src/preprocess.py` | Sparse-only pipelines: tokenise, lowercase, stop-words, lemmatise (Stanza), cached to disk | Classical | 0 (1 for translations) |
@@ -67,9 +68,11 @@ These formats let us work independently. **Change one only after agreeing with e
 
 | File | Written by | Columns / contents |
 |---|---|---|
-| `data/processed/parlasent.parquet` | data.py | `uid, lang, sentence, label, orig_split, document_id, sentence_id, sentence_raw, notes, note_only`. One row per sentence, all subsets. `uid` must be unique and stable across runs, and data.py checks this. `sentence` has transcriber notes taken out (D14); `sentence_raw` is ParlaSent's text; `notes` lists what was removed; **drop `note_only` rows before modelling** (29 rows, `sentence` is empty). See [DATA_NOTES.md](DATA_NOTES.md). |
+| `data/processed/parlasent.parquet` | data.py | `uid, lang, sentence, label, orig_split, document_id, sentence_id, sentence_raw, notes, note_only`. One row per sentence, all subsets. `uid` must be unique and stable across runs, and data.py checks this. `sentence` has transcriber notes taken out (D14); `sentence_raw` is ParlaSent's text; `notes` lists what was removed; **drop `note_only` rows before modelling** (29 rows, `sentence` is empty). Also `label6, annotator1, annotator2`: the 6-level annotations behind `label` (annotator2 is empty for the additional test sets). See [DATA_NOTES.md](DATA_NOTES.md). |
 | `data/folds/assignments.csv` | data.py | `fold, uid, role` where fold ∈ 0–4 and role ∈ {train, dev, test}. Long format, one row per (fold, sentence), so leakage can be checked with a single join. Only CZ, SL and EN have dev/test rows; SK, BCS and the additional test sets are `train` in every fold (D15). **Committed to git.** |
 | `data/translations/<system>/<lang>.jsonl` | translate.py | `uid, src_text, mt_text, system, model_id, src_code, tgt_code, num_beams, max_new_tokens, lib_versions, created_at`. **Committed** (small, and slow to regenerate exactly). `src_text` is the cleaned `sentence`; `note_only` rows have no translation. |
+| `data/translations/<system>/qa.csv` | check_translations.py | `uid, lang, label, labse_sim, len_ratio, rep_src, rep_out, low_sim, odd_length, loop, dup_output, flagged`. Flags likely MT failures; flagged rows are kept, not dropped (D16). **Committed.** |
+| `data/translations/<system>/spotcheck.csv` | check_translations.py | The manual review sheet: 30 random + all flagged per language, with `adequate, sentiment_kept, comment` filled in by hand. Never overwritten. **Committed.** |
 | `results/predictions/<model>.csv` | classify_*.py | `uid, lang, variant, fold, pred, p_neg, p_neu, p_pos`. Out-of-fold only: each row comes from the run where that `uid` was in the test fold. |
 | `results/embeddings/<space>/<lang>_<variant>.npz` | embed.py, embed_sparse.py, classify_xlmr.py | arrays `uids` (N,) and `X` (N, d). Spaces: `labse`, `tfidf_svd`, `xlmr_oof`. Only `xlmr_oof` is committed (GPU-only); the others regenerate on CPU. |
 | `results/clusters/<space>_<algo>.csv` | cluster.py | `uid, lang, variant, k, seed, cluster` |

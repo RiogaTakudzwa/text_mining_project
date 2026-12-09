@@ -64,7 +64,10 @@ SUBSETS = {
     "ParlaSent_BCS_test.jsonl": ("BCS", "addtest"),
 }
 COLUMNS = ["uid", "lang", "sentence", "label", "orig_split", "document_id", "sentence_id",
-           "sentence_raw", "notes", "note_only"]
+           "sentence_raw", "notes", "note_only", "label6", "annotator1", "annotator2"]
+# The 6-level scale annotators used. `label` keeps the part after the underscore (DATA_NOTES):
+# Negative + M_Negative -> Negative, N_Neutral + P_Neutral -> Neutral, M_Positive + Positive -> Positive.
+LABELS6 = ["Negative", "M_Negative", "N_Neutral", "P_Neutral", "M_Positive", "Positive"]
 
 _NOTE = re.compile(r"\[+[^\[\]]*(?:\]+|$)")  # [..] or [[..]] or [[..], or an opener running to the end
 _GAP = "\x00"  # marks where a note was cut out
@@ -119,6 +122,12 @@ def build_table(raw_dir: Path) -> "pd.DataFrame":
         df["orig_split"] = fixed_split or df["split"]
         parts.append(df)
     t = pd.concat(parts, ignore_index=True)
+    # Main subsets: two annotators + a reconciled final label. Additional test sets: annotator1 is final.
+    t["label6"] = t["reconciliation"].fillna(t["annotator1"])
+    if "annotator2" not in t:
+        t["annotator2"] = None
+    if not t["label6"].isin(LABELS6).all() or (t["label6"].str.split("_").str[-1] != t["label"]).any():
+        raise ValueError("6-level labels don't map onto the 3-class label as documented")
 
     unknown = set(t["label"]) - set(LABEL2ID)
     if unknown:

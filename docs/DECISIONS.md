@@ -114,6 +114,22 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Caveat:** an EN near-duplicate pair carries different labels (Negative vs Neutral; `EN-train-453033-1584`, `EN-train-452719-1045`), a small sign of annotation noise.
 - **Report section:** 5.1 Evaluation protocol, 5.2 Leakage prevention
 
+### D16: Translation checks flag failures, never filter them
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09
+- **Decision:** `src/check_translations.py` scores every translation and flags likely MT *failures*: LaBSE similarity between source and translation below 0.75 (meaning lost), a length ratio outside 0.6–1.8 (something dropped or added), a 3-word sequence repeated 3+ times and more often than in the source (a loop), and two different sources collapsing into one translation. Flags go in `qa.csv`; **no row is dropped**. The analysis reports results on all translations and, as a sensitivity check, without flagged ones. A spot-check sheet (`spotcheck.csv`: 30 random translations per language for an unbiased error rate, plus every flagged one) is filled in by hand and never overwritten.
+- **Why:** a translation that is faithful but shifts sentiment is exactly what we measure (H1), so filtering on anything sentiment-related would erase the result. Flags only catch technical failures. Even those aren't dropped: they are more common among Negative sentences (2.0–2.2% vs 0.6–1.2% for Positive), so removing them would shift the label mix of what remains. Result on the NLLB translations: 91 of 5,176 flagged (1.8%): CZ 48, SL 43. Typical failures: invented idioms, names translated as words (Babiš → "Grandma"), loops. Same flags on CPU and GPU (similarities differ by ≤ 0.001).
+- **Alternatives considered:** dropping flagged rows (biases the label mix); a reference-free MT quality model such as COMET-QE (heavier, and LaBSE is already a project dependency); checking that numbers survive (tested: mostly false alarms, since NLLB rewrites dates and numbers correctly); detecting leftover source-language letters (tested: almost all are names, correctly kept).
+- **Report section:** 3.3 Translation, 8 Limitations. Figures: `results/figures/audit_mt_*.png`.
+
+### D17: Models learn the 3-class label; the 6-level annotation is kept for analysis
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-09
+- **Decision:** every classifier is trained and evaluated on `label` (Negative / Neutral / Positive). The 6-level annotation is kept in `label6` (with `annotator1`, `annotator2`) and used only in the analysis, above all the H1 error analysis: do `M_Negative` / `M_Positive` (mixed, leaning) and `N_Neutral` / `P_Neutral` (no sentiment, leaning) sentences change label after translation more often than clear-cut ones?
+- **How the six collapse** (ParlaSent's rule, §3.4: keep the part after the underscore): `Negative` + `M_Negative` → Negative; `N_Neutral` + `P_Neutral` → Neutral; `M_Positive` + `Positive` → Positive. Mixed sentences go to a pole; only sentences with no sentiment become Neutral. data.py checks that the data follows this rule.
+- **Why:** the mixed classes are too small to learn or evaluate in our languages: SL has 43 `M_Positive` and 44 `M_Negative` sentences in total (about 9 per test fold), CZ 76 and 74. The six levels are noisier: annotators disagree on 35% of sentences at six levels, about 23% at three. The 3-class label is the one the paper and the published XLM-R-ParlaSent model use (O4), and the research question is about polarity.
+- **Caveat:** in CZ/SL only 4–5% of negatives and 23–24% of positives are mixed, so the H1 comparisons by `label6` rest on small groups and need confidence intervals.
+- **Alternatives considered:** a 6-class model (too sparse, too noisy); an ordinal or soft-label model using the annotators' disagreement (interesting, but adds a modelling question the project doesn't ask).
+- **Report section:** 3.1 Data, 6 Results (error analysis)
+
 ---
 
 ## Open: decide before or during M0

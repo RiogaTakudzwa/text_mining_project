@@ -72,12 +72,12 @@ def load_config(path: str | Path) -> dict:
         return yaml.safe_load(f) or {}
 
 
-def save_config(config: dict, out_dir: Path) -> None:
+def save_config(config: dict, out_dir: Path, name: str = "config.yaml") -> None:
     """Write a copy of the config next to a stage's outputs (WORKPLAN §3, stage interface)."""
     import yaml
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    with open(out_dir / "config.yaml", "w", encoding="utf-8") as f:
+    with open(out_dir / name, "w", encoding="utf-8") as f:
         yaml.safe_dump(config, f, sort_keys=False, allow_unicode=True)
 
 

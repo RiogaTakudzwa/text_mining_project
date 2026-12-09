@@ -1,0 +1,12 @@
+# src/check_translations.py: flag likely MT failures (DECISIONS D16)
+system: nllb600m
+langs: [CZ, SL]
+labse_model: sentence-transformers/LaBSE
+labse_revision: 836121a0533e5664b21c7aacc5d22951f2b8b25b   # pinned Hugging Face commit
+
+min_labse_sim: 0.75        # below: meaning likely lost (about the 1.5% tail; the median is 0.89)
+len_ratio_range: [0.6, 1.8]  # characters out / in, outside: something dropped or added
+loop_min_repeats: 3        # a 3-word sequence 3+ times, and more often than in the source
+
+spotcheck_random_per_lang: 30
+seed: 0

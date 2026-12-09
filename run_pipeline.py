@@ -44,6 +44,7 @@ STAGES = [
     Stage("data", "configs/data.yaml", "neural"),
     Stage("translate", "configs/translate_nllb.yaml", "neural", heavy=True,
           committed_outputs=("data/translations/nllb600m/*.jsonl",)),
+    Stage("check_translations", "configs/check_translations.yaml", "neural"),
     Stage("preprocess", "configs/preprocess.yaml", "classical"),
     Stage("classify_sparse", "configs/sparse.yaml", "classical"),
     Stage("classify_xlmr", "configs/xlmr.yaml", "neural", heavy=True,
