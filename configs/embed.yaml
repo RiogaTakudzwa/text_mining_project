@@ -1,0 +1,12 @@
+# src/embed.py: LaBSE sentence embeddings (WORKPLAN §2, component 3). Not committed: regenerates on CPU.
+space: labse                         # results/embeddings/labse/
+model: sentence-transformers/LaBSE
+revision: 836121a0533e5664b21c7aacc5d22951f2b8b25b   # pinned Hugging Face commit, same as check_translations
+batch_size: 64
+
+originals:                           # ParlaSent lang -> variant name (WORKPLAN §3)
+  CZ: orig
+  SL: orig
+  EN: native
+translated_langs: [CZ, SL]
+mt_systems: [nllb600m]               # every system listed must have translated every evaluated sentence (D20 may add one)
