@@ -20,6 +20,25 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 ---
 
+## 2026-12-10 · Takudzwa
+
+**Done**
+- Merged #5 (LLM fidelity check) and #6 (report drafts and this log).
+- The fidelity judge now runs on **local models via LM Studio**: free and on the GPU. The Claude API is still an option in the config. Each judge writes to its own folder, `data/translations/nllb600m/judge/<judge>/`.
+- Calibrated three local judges (Gemma 4 12B, Ministral 3 14B, Qwen3.8 27B) on the 60 planted-error and control items. Qwen won (D19).
+- The controls held 3 real NLLB errors that the automatic flags missed. One is "Neboli" ("in other words"), read as "not", which turns "it was irony" into "It wasn't irony". See `judge/control_review.csv` and report Table 3.3d.
+- Qwen judged the 288-sentence sample: 30% of CZ and 35% of SL random translations have a **major** error, against 67% of the flagged ones. A spot review of 20 of its majors found 15 real ("konjunktura" became "conjunctivitis", "Škocjan Caves" became "Scottish Caves"), so the true rate is about a quarter. The automatic flags catch only a small share of the errors.
+
+**Decided**
+- D19: the judge is Qwen3.8 27B (local). Its *major* verdicts count as translation errors; its *minor* ones are often pedantic.
+
+**For you (Giorgio)**
+- **This matters for the analysis.** About a quarter of translations change the meaning, so a label change after MT is often a translation error, not a faithful shift of sentiment. Dropping flagged rows (D16) doesn't fix that. The plan: judge every sentence whose label changes, and report both kinds of change (D19).
+- Nothing changes in the files you read. If you want to see what NLLB gets wrong, `judge/qwen3.8-27b/fidelity.csv` has an English gloss of each source sentence next to the translation, plus the errors found.
+
+**Next**
+- `classify_xlmr.py` (O4, O8), `embed.py`, pin `requirements.txt`.
+
 ## 2026-12-09 · Takudzwa
 
 **Done**

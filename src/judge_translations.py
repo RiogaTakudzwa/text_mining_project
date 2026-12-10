@@ -1,25 +1,30 @@
-"""Judge translation fidelity with an LLM that reads the source sentence (DECISIONS D18).
+"""Judge translation fidelity with an LLM that reads the source sentence (DECISIONS D18, D19).
 
 Owner: Neural track (Takudzwa)  (see docs/WORKPLAN.md)
 Reads:  data/processed/parlasent.parquet, data/translations/<system>/{<lang>.jsonl, qa.csv, spotcheck.csv}
-Writes: data/translations/<system>/judge/
-          judgments.jsonl   every API answer, append-only; it is also the cache, so nothing is paid for twice
+Writes: data/translations/<system>/judge/<judge>/   (one folder per judge model)
+          judgments.jsonl   every answer, append-only; it is also the cache, so nothing is asked twice
           fidelity.csv      one row per judged translation: verdict, error types, a literal gloss of the source
           calibration.csv   planted errors and unchanged controls, with what the judge said about them
           judge_config.yaml
+        data/translations/<system>/judge/calibration_summary.csv   (--compare: every judge side by side)
 
-Neither of us reads Czech or Slovenian, so translation quality is checked by Claude, which sees the source and
+Neither of us reads Czech or Slovenian, so translation quality is checked by an LLM that sees the source and
 the English and reports fidelity errors (omission, addition, mistranslation, names, numbers, negation, ...).
 It judges meaning only, never sentiment: whether sentiment survives translation is the experiment (H1), and
-is studied afterwards in the error analysis. To know how far the judge can be trusted, errors are planted in
+is studied afterwards in the error analysis. To know how far a judge can be trusted, errors are planted in
 translations that are probably good (negation flipped, a clause dropped, a name or number changed, an
 evaluative clause added) and mixed with unchanged controls; calibration.csv shows how many it catches.
 
-This is not a run_pipeline stage: it needs Claude API credentials and costs money. Its outputs are committed.
-    python -m src.judge_translations --config configs/judge_translations.yaml           # plan: counts, cost, no API calls
-    python -m src.judge_translations --config configs/judge_translations.yaml --run --limit 10   # pilot
-    python -m src.judge_translations --config configs/judge_translations.yaml --run     # everything not yet judged
-Credentials: `ant auth login` (or set ANTHROPIC_API_KEY).
+Judges (configs/judge_translations.yaml): local models served by LM Studio (free, on the GPU), or Claude through
+the Anthropic API (costs money; credentials: `ant auth login` or ANTHROPIC_API_KEY).
+This is not a run_pipeline stage. Its outputs are committed.
+
+    lms server start && lms load google/gemma-4-12b-qat --context-length 24576 --gpu max
+    python -m src.judge_translations --config configs/judge_translations.yaml                  # plan only
+    python -m src.judge_translations --config ... --judge gemma4-12b --part calibration --run   # calibrate one judge
+    python -m src.judge_translations --config ... --compare                                     # compare judges
+    python -m src.judge_translations --config ... --judge <best> --run                          # judge the sample
 """
 from __future__ import annotations
 
@@ -100,7 +105,8 @@ def user_message(lang: str, src: str, mt: str) -> str:
 
 
 def cache_key(cfg: dict, lang: str, src: str, mt: str) -> str:
-    raw = json.dumps([PROMPT_VERSION, cfg["model"], cfg["effort"], lang, src, mt], ensure_ascii=False)
+    raw = json.dumps([PROMPT_VERSION, cfg["backend"], cfg["model"], cfg.get("effort"), lang, src, mt],
+                     ensure_ascii=False)
     return hashlib.sha256(raw.encode()).hexdigest()[:20]
 
 
@@ -212,47 +218,126 @@ def calibration_items(mt, qa, exclude: set, cfg: dict) -> list[dict]:
     return items
 
 
-# --- API ----------------------------------------------------------------------------------------------------------
-
-def make_client():
-    import anthropic
-
-    return anthropic.Anthropic(max_retries=6)
+# --- Judges -------------------------------------------------------------------------------------------------------
+# Two backends with the same interface: judge.ask(item) -> record for judgments.jsonl.
+#   local      a model served by LM Studio on this machine (OpenAI-compatible API): free, runs on the GPU
+#   anthropic  Claude through the Anthropic API: needs credentials, costs money
 
 
-def ask(client, cfg: dict, item: dict) -> dict:
-    """One request. Returns the record stored in judgments.jsonl."""
-    kwargs = dict(
-        model=cfg["model"],
-        max_tokens=cfg["max_tokens"],
-        system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-        messages=[{"role": "user", "content": user_message(item["lang"], item["src_text"], item["mt_text"])}],
-        output_config={"effort": cfg["effort"]},
-        output_format=Judgment,
-    )
-    if cfg.get("fallbacks"):
-        kwargs.update(betas=[FALLBACK_BETA], fallbacks=cfg["fallbacks"])
-    r = client.beta.messages.parse(**kwargs)
+def inline_refs(schema: dict) -> dict:
+    """Pydantic puts nested models under $defs; some local servers only accept a self-contained schema."""
+    defs = schema.pop("$defs", {})
 
-    judgment, problem = None, None
-    if r.stop_reason == "refusal":
-        details = getattr(r, "stop_details", None)
-        problem = f"refusal ({getattr(details, 'category', None)})"
-    elif r.stop_reason == "max_tokens":
-        problem = "max_tokens: raise max_tokens in the config"
-    else:
+    def walk(node):
+        if isinstance(node, dict):
+            if "$ref" in node:
+                return walk(dict(defs[node["$ref"].split("/")[-1]]))
+            return {k: walk(v) for k, v in node.items()}
+        return [walk(v) for v in node] if isinstance(node, list) else node
+    return walk(schema)
+
+
+def record(item: dict, jcfg: dict, **fields) -> dict:
+    return {"key": item["key"], "prompt_version": PROMPT_VERSION, "judge": jcfg["name"], "backend": jcfg["backend"],
+            "model": jcfg["model"], "effort": jcfg.get("effort"), "lang": item["lang"], "src_text": item["src_text"],
+            "mt_text": item["mt_text"], **fields, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+
+
+class LocalJudge:
+    """A model served by LM Studio (`lms server start`, then `lms load <model>`)."""
+
+    def __init__(self, jcfg: dict):
+        import httpx
+
+        self.jcfg, self.httpx = jcfg, httpx
+        self.client = httpx.Client(base_url=jcfg["base_url"], timeout=jcfg["timeout_s"])
+        self.errors = (httpx.HTTPError,)
         try:
-            judgment = r.parsed_output.model_dump()
-        except Exception as e:  # the answer did not match the schema
-            problem = f"unparsed: {type(e).__name__}"
-    usage = {k: getattr(r.usage, k, 0) or 0 for k in
-             ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")}
-    fallback_ran = any(getattr(e, "type", None) == "fallback_message"
-                       for e in (getattr(r.usage, "iterations", None) or []))
-    return {"key": item["key"], "prompt_version": PROMPT_VERSION, "model": cfg["model"], "effort": cfg["effort"],
-            "served_by": r.model, "fallback_ran": fallback_ran, "stop_reason": r.stop_reason, "problem": problem,
-            "lang": item["lang"], "src_text": item["src_text"], "mt_text": item["mt_text"],
-            "judgment": judgment, "usage": usage, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+            served = {m["id"] for m in self.client.get("/models").json()["data"]}
+        except httpx.ConnectError:
+            raise SystemExit(f"No server at {jcfg['base_url']}. Start LM Studio's server and load the model:\n"
+                             f"  lms server start\n  lms load {jcfg['model']} --context-length 24576 --gpu max")
+        if jcfg["model"] not in served:
+            raise SystemExit(f"LM Studio does not offer '{jcfg['model']}'. It offers: {', '.join(sorted(served))}")
+        self.schema = inline_refs(Judgment.model_json_schema())
+
+    def ask(self, item: dict) -> dict:
+        jcfg = self.jcfg
+        body = {"model": jcfg["model"], "temperature": jcfg["temperature"], "seed": jcfg["seed"],
+                "max_tokens": jcfg["max_tokens"],
+                "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                             {"role": "user", "content": user_message(item["lang"], item["src_text"], item["mt_text"])}],
+                "response_format": {"type": "json_schema",
+                                    "json_schema": {"name": "judgment", "strict": True, "schema": self.schema}}}
+        t0 = time.perf_counter()
+        r = self.client.post("/chat/completions", json=body)
+        r.raise_for_status()
+        out = r.json()
+        choice = out["choices"][0]
+        content = re.sub(r"(?s)<think>.*?</think>", "", choice["message"].get("content") or "").strip()
+        judgment, problem = None, None
+        if choice.get("finish_reason") == "length":
+            problem = "max_tokens: raise max_tokens in the config"
+        else:
+            try:
+                judgment = Judgment.model_validate_json(content).model_dump()
+            except Exception as e:  # the answer did not match the schema
+                problem = f"unparsed: {type(e).__name__}"
+        u = out.get("usage") or {}
+        usage = {"input_tokens": u.get("prompt_tokens", 0), "output_tokens": u.get("completion_tokens", 0),
+                 "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
+        return record(item, jcfg, served_by=out.get("model"), fallback_ran=False,
+                      stop_reason=choice.get("finish_reason"), problem=problem, judgment=judgment, usage=usage,
+                      seconds=round(time.perf_counter() - t0, 1))
+
+
+class AnthropicJudge:
+    """Claude through the Anthropic API. Credentials: `ant auth login` (or set ANTHROPIC_API_KEY)."""
+
+    def __init__(self, jcfg: dict):
+        import anthropic
+
+        self.jcfg = jcfg
+        self.client = anthropic.Anthropic(max_retries=6)
+        self.errors = (anthropic.APIError,)
+        self.auth_error = anthropic.AuthenticationError
+
+    def ask(self, item: dict) -> dict:
+        jcfg = self.jcfg
+        kwargs = dict(
+            model=jcfg["model"],
+            max_tokens=jcfg["max_tokens"],
+            system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": user_message(item["lang"], item["src_text"], item["mt_text"])}],
+            output_config={"effort": jcfg["effort"]},
+            output_format=Judgment,
+        )
+        if jcfg.get("fallbacks"):
+            kwargs.update(betas=[FALLBACK_BETA], fallbacks=jcfg["fallbacks"])
+        t0 = time.perf_counter()
+        r = self.client.beta.messages.parse(**kwargs)
+
+        judgment, problem = None, None
+        if r.stop_reason == "refusal":
+            details = getattr(r, "stop_details", None)
+            problem = f"refusal ({getattr(details, 'category', None)})"
+        elif r.stop_reason == "max_tokens":
+            problem = "max_tokens: raise max_tokens in the config"
+        else:
+            try:
+                judgment = r.parsed_output.model_dump()
+            except Exception as e:  # the answer did not match the schema
+                problem = f"unparsed: {type(e).__name__}"
+        usage = {k: getattr(r.usage, k, 0) or 0 for k in
+                 ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")}
+        fallback_ran = any(getattr(e, "type", None) == "fallback_message"
+                           for e in (getattr(r.usage, "iterations", None) or []))
+        return record(item, jcfg, served_by=r.model, fallback_ran=fallback_ran, stop_reason=r.stop_reason,
+                      problem=problem, judgment=judgment, usage=usage, seconds=round(time.perf_counter() - t0, 1))
+
+
+def make_judge(jcfg: dict):
+    return {"local": LocalJudge, "anthropic": AnthropicJudge}[jcfg["backend"]](jcfg)
 
 
 def load_cache(path) -> dict:
@@ -266,46 +351,53 @@ def load_cache(path) -> dict:
     return cache
 
 
-def call_cost(usage: dict, price: dict) -> float:
+def call_cost(usage: dict, price: dict | None) -> float:
+    if not price:  # a local model
+        return 0.0
     return (usage["input_tokens"] * price["input"] + usage["output_tokens"] * price["output"]
             + usage["cache_read_input_tokens"] * price["cache_read"]
             + usage["cache_creation_input_tokens"] * price["cache_write"]) / 1e6
 
 
-def estimate(todo: list[dict], cache: dict, cfg: dict) -> tuple[float, str]:
-    price = cfg["price_per_mtok"]
-    measured = [call_cost(r["usage"], price) for r in cache.values() if r.get("usage")]
-    if measured:
-        per_call = sum(measured) / len(measured)
-        return per_call * len(todo), f"from {len(measured)} measured calls (${per_call:.4f} each)"
+def estimate(todo: list[dict], cache: dict, jcfg: dict) -> str:
+    """What this run will cost (API) or roughly how long it will take (local), from measured calls if any."""
+    done = [r for r in cache.values() if r.get("usage")]
+    if jcfg["backend"] == "local":
+        secs = [r["seconds"] for r in done if r.get("seconds")]
+        if not secs:
+            return "local model, no API cost; time unknown until a few calls are measured"
+        per = sum(secs) / len(secs)
+        return f"local model, no API cost; about {per * len(todo) / 60:.0f} min ({per:.1f} s per call, measured)"
+    price = jcfg["price_per_mtok"]
+    if done:
+        per_call = sum(call_cost(r["usage"], price) for r in done) / len(done)
+        return f"about ${per_call * len(todo):.2f} (${per_call:.4f} per call, measured on {len(done)})"
     system_tokens = len(SYSTEM_PROMPT) / 3.5  # rough: about 3.5 characters per token
     total = 0.0
     for i, it in enumerate(todo):
         user_tokens = len(user_message(it["lang"], it["src_text"], it["mt_text"])) / 3
-        usage = {"input_tokens": user_tokens, "output_tokens": cfg["estimate_output_tokens"],
+        usage = {"input_tokens": user_tokens, "output_tokens": jcfg["estimate_output_tokens"],
                  "cache_read_input_tokens": system_tokens if i else 0,
                  "cache_creation_input_tokens": 0 if i else system_tokens}
         total += call_cost(usage, price)
-    return total, f"rough, assuming {cfg['estimate_output_tokens']} output tokens per call (no pilot yet)"
+    return f"about ${total:.2f} (rough: {jcfg['estimate_output_tokens']} output tokens per call assumed, no pilot yet)"
 
 
-def run(todo: list[dict], cfg: dict, log_path) -> None:
-    import anthropic
-
-    client = make_client()
+def run(todo: list[dict], jcfg: dict, log_path) -> None:
+    judge = make_judge(jcfg)
     lock = threading.Lock()
     done = failed = 0
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(max_workers=cfg["workers"]) as pool, open(log_path, "a", encoding="utf-8") as log:
-        futures = {pool.submit(ask, client, cfg, it): it for it in todo}
+    with ThreadPoolExecutor(max_workers=jcfg["workers"]) as pool, open(log_path, "a", encoding="utf-8") as log:
+        futures = {pool.submit(judge.ask, it): it for it in todo}
         for fut in as_completed(futures):
             it = futures[fut]
             try:
                 rec = fut.result()
-            except anthropic.AuthenticationError:
-                pool.shutdown(cancel_futures=True)
-                raise SystemExit("Not signed in to the Claude API: run `ant auth login` (or set ANTHROPIC_API_KEY).")
-            except anthropic.APIError as e:
+            except judge.errors as e:
+                if isinstance(e, getattr(judge, "auth_error", ())):
+                    pool.shutdown(cancel_futures=True)
+                    raise SystemExit("Not signed in to the Claude API: run `ant auth login` (or set ANTHROPIC_API_KEY).")
                 failed += 1
                 print(f"  failed {it['item']}: {type(e).__name__}: {e}")
                 continue
@@ -315,8 +407,8 @@ def run(todo: list[dict], cfg: dict, log_path) -> None:
             done += 1
             if rec["problem"]:
                 print(f"  {it['item']}: {rec['problem']}")
-            if done % 25 == 0:
-                print(f"  {done}/{len(todo)} judged")
+            if done % 10 == 0:
+                print(f"  {done}/{len(todo)} judged", flush=True)
     print(f"Judged {done}, failed {failed} (failed ones are retried on the next --run)")
 
 
@@ -371,13 +463,49 @@ def write_outputs(real: list[dict], cal: list[dict], cache: dict, sample, out_di
             print(pd.crosstab(done["lang"], done["verdict"], margins=True).to_string())
 
 
-def main(config_path: str, do_run: bool = False, limit: int | None = None) -> None:
+def compare(judge_root) -> None:
+    """One table of calibration results for every judge that has been run, to choose between them."""
+    import pandas as pd
+
+    rows = []
+    for f in sorted(judge_root.glob("*/calibration.csv")):
+        raw = pd.read_csv(f)
+        c = raw.dropna(subset=["verdict"])
+        if not len(c):
+            continue
+        planted, controls = c[c["plant"] != "control"], c[c["plant"] == "control"]
+        no_answer = int((raw["verdict"].isna() & (raw["problem"] != "not judged yet")).sum())
+        row = {"judge": f.parent.name, "judged": len(c), "no_answer": no_answer,
+               "planted_caught": planted["judge_ok"].mean(),
+               "right_type": planted["right_type"].mean(), "controls_faithful": controls["judge_ok"].mean(),
+               "controls_no_major": (controls["verdict"] != "major").mean()}
+        row.update({f"caught_{p}": g["judge_ok"].mean() for p, g in planted.groupby("plant")})
+        log = f.parent / "judgments.jsonl"
+        secs = [json.loads(l).get("seconds") for l in log.read_text().splitlines() if l.strip()] if log.exists() else []
+        secs = [s for s in secs if s]
+        row["s_per_call"] = sum(secs) / len(secs) if secs else None
+        rows.append(row)
+    if not rows:
+        print("No calibration results yet.")
+        return
+    table = pd.DataFrame(rows).round(2)
+    table.to_csv(judge_root / "calibration_summary.csv", index=False)
+    print(table.to_string(index=False))
+    print(f"\nWrote {(judge_root / 'calibration_summary.csv').relative_to(ROOT)}")
+
+
+def main(config_path: str, judge_name: str | None = None, do_run: bool = False, limit: int | None = None,
+         part: str = "all") -> None:
     import pandas as pd
 
     paths = Paths()
     cfg = load_config(config_path)
+    name = judge_name or cfg["judge"]
+    if name not in cfg["judges"]:
+        raise SystemExit(f"Unknown judge '{name}'. Configured: {', '.join(cfg['judges'])}")
+    jcfg = {**cfg.get(cfg["judges"][name]["backend"], {}), **cfg["judges"][name], "name": name}
     tdir = paths.translations_dir(cfg["system"])
-    out_dir = tdir / "judge"
+    out_dir = tdir / "judge" / name
     out_dir.mkdir(parents=True, exist_ok=True)
     log_path = out_dir / "judgments.jsonl"
 
@@ -400,31 +528,31 @@ def main(config_path: str, do_run: bool = False, limit: int | None = None) -> No
              "src_text": r.src_text, "mt_text": r.mt_text} for r in scope.itertuples()]
     cal = calibration_items(mt, qa, set(scope["uid"]), cfg)
     for it in real + cal:
-        it["key"] = cache_key(cfg, it["lang"], it["src_text"], it["mt_text"])
+        it["key"] = cache_key(jcfg, it["lang"], it["src_text"], it["mt_text"])
 
     cache = load_cache(log_path)
-    todo = [it for it in real + cal if not (cache.get(it["key"]) or {}).get("judgment")]
-    todo = sorted(todo, key=lambda it: it["key"])  # a stable, mixed order, so a pilot sees both kinds
+    pending = [it for it in {"all": real + cal, "calibration": cal, "sample": real}[part]
+               if not (cache.get(it["key"]) or {}).get("judgment")]
+    todo = sorted(pending, key=lambda it: it["key"])  # a stable, mixed order, so a pilot sees both kinds
     if limit is not None:
         todo = todo[:limit]
-    cost, how = estimate(todo, cache, cfg)
+    print(f"Judge '{name}': {jcfg['model']} ({jcfg['backend']})")
     print(f"{len(real)} translations in scope '{cfg['scope']}' + {len(cal)} calibration items; "
-          f"{len(real) + len(cal) - len([1 for it in real + cal if (cache.get(it['key']) or {}).get('judgment')])} "
-          f"not judged yet")
-    print(f"This run: {len(todo)} requests to {cfg['model']} (effort {cfg['effort']}), "
-          f"about ${cost:.2f} ({how})")
+          f"{len(pending)} of the '{part}' part not judged yet")
+    print(f"This run: {len(todo)} requests, {estimate(todo, cache, jcfg)}")
 
     if do_run and todo:
-        run(todo, cfg, log_path)
+        run(todo, jcfg, log_path)
         cache = load_cache(log_path)
-        spent = sum(call_cost(json.loads(line)["usage"], cfg["price_per_mtok"])  # every call, retries included
-                    for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip())
-        print(f"Spent so far on this cache: about ${spent:.2f}")
+        if jcfg["backend"] == "anthropic":
+            spent = sum(call_cost(json.loads(line)["usage"], jcfg["price_per_mtok"])  # every call, retries included
+                        for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip())
+            print(f"Spent so far with this judge: about ${spent:.2f}")
     elif not do_run:
         print("Plan only: add --run to send the requests.")
 
     write_outputs(real, cal, cache, sample, out_dir)
-    save_config({**cfg, "prompt_version": PROMPT_VERSION}, out_dir, name="judge_config.yaml")
+    save_config({**cfg, "judge": name, "prompt_version": PROMPT_VERSION}, out_dir, name="judge_config.yaml")
     print(f"\nWrote {(out_dir / 'fidelity.csv').relative_to(ROOT)} and {(out_dir / 'calibration.csv').relative_to(ROOT)}")
 
 
@@ -433,7 +561,15 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", required=True, help="configs/judge_translations.yaml")
-    parser.add_argument("--run", action="store_true", help="send the requests (costs money); without it, plan only")
+    parser.add_argument("--judge", help="which entry of `judges:` in the config (default: `judge:`)")
+    parser.add_argument("--run", action="store_true", help="send the requests; without it, plan only")
     parser.add_argument("--limit", type=int, help="send at most this many requests (a pilot)")
+    parser.add_argument("--part", choices=["all", "calibration", "sample"], default="all",
+                        help="calibration: only the planted errors and controls (to choose a judge)")
+    parser.add_argument("--compare", action="store_true", help="compare the calibration of every judge run so far")
     args = parser.parse_args()
-    main(args.config, args.run, args.limit)
+    if args.compare:
+        cfg = load_config(args.config)
+        compare(Paths().translations_dir(cfg["system"]) / "judge")
+    else:
+        main(args.config, args.judge, args.run, args.limit, args.part)

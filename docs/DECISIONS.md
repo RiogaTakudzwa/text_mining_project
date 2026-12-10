@@ -139,6 +139,28 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Alternatives considered:** a manual spot-check (we can't read the languages); reference-free quality estimation such as COMET-QE (a score with no error types or explanation); back-translation (adds a second system's errors); also asking the judge whether sentiment is kept (moved to the post-experiment error analysis).
 - **Report section:** 3.3 Translation, 8 Limitations
 
+### D19: The fidelity judge is a local model, Qwen3.8 27B, chosen by calibration (amends D18)
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-10
+- **Decision:** the D18 check runs on a model served locally by LM Studio, not on the Claude API. Three local models that fit the 16 GB GPU were calibrated on the same 60 items (40 planted errors, 20 controls): Gemma 4 12B (QAT), Ministral 3 14B (reasoning) and Qwen3.8 27B. **Qwen3.8 27B** is the judge. Its **major** verdicts are the error signal; its **minor** verdicts are reported, but are often pedantic. Claude stays available as a backend in the same script and config (`--judge claude-opus`), but is not used.
+- **Why:** local inference costs nothing and needs no credentials, and the project already has the GPU. On calibration (`judge/calibration_summary.csv`), every model that answered caught all 40 planted errors, so they differ only in reliability and in what they call the controls:
+
+  | Judge | Answered (of 60) | Planted caught | Controls with no major error | Seconds per item |
+  |---|---:|---:|---:|---:|
+  | Gemma 4 12B | 50 | 100% | 86% | 48 |
+  | Ministral 3 14B | 22 | 100% | 80% | 186 |
+  | Qwen3.8 27B | 60 | 100% | 85% | 42 |
+
+  Gemma and Ministral often reason until they run out of tokens and give no answer. A judge that skips items can't be used, because it would skip exactly the hard ones. Qwen answered everything and was the fastest.
+- **Control review:** "controls" are unflagged translations, not guaranteed to be correct. All 20 were read in the source language during the Claude Code session (Claude Opus 5.5) and given a reference verdict (`judge/control_review.csv`): 12 faithful, 5 minor, **3 major**. The 3 majors are genuine NLLB errors: *řepka* (rapeseed) translated as "rye", *plapola* (the debate drifts) as "goes a little further than", and *Neboli* ("in other words") read as a negation, turning "it was irony" into "It wasn't irony". Qwen called exactly those 3 major and no others. Gemma agreed on every control it answered, but failed to answer the *Neboli* one. Qwen's minor calls agree with the review less well: some are real, others are pedantic or wrong (it wants the Czech reflexive *se* translated).
+- **Result on the sample (288 sentences, all answered):**
+  - In the random sample, 30% of Czech (95% CI 22–40) and 35% of Slovenian (26–45) translations have a major error.
+  - Among D16-flagged translations the rate is 67%.
+  - We read 20 of the random-sample majors: 15 are real (e.g. *konjunktura* became "conjunctivitis", Škocjan Caves became "Scottish Caves"), 5 are over-calls (`judge/major_review.csv`). That puts the true rate near a quarter of sentences.
+  - **Consequence:** the D16 flags catch only a small share of real errors. H1's label changes will mix faithful sentiment shifts with meaning errors, so the error analysis judges every sentence whose label changes (`scope:` a uid list) and reports the two separately.
+- **Caveats:** the reference verdicts come from another LLM, not from speakers of the languages. Twenty controls are a small check. Planted errors turned out to be too easy to separate the models, so the choice rests on the response rate and the controls. Local output at temperature 0 is close to repeatable, but not guaranteed, so the stored answers remain the record (D18). The model is identified by its LM Studio name (`qwen3.8-27b-gsq-rco`).
+- **Alternatives considered:** the Claude API (works, about $10 for the sample, but unnecessary spend); a judge running through Claude Code itself (scripted calls go through the API anyway, and are billed separately from the Claude Code plan); Gemma 4 12B (as accurate on the items it answered, but 17% unanswered).
+- **Report section:** 3.3 Translation, 8 Limitations, Appendix B
+
 ---
 
 ## Open: decide before or during M0
