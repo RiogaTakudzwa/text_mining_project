@@ -194,6 +194,18 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 
 ---
 
+### D21: XLM-R fine-tuning settings; published results as context only; OOF embeddings committed (resolves O4, O8)
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-10
+- **Decision:** `src/classify_xlmr.py` fine-tunes `FacebookAI/xlm-roberta-base` (commit `e73636d`) once per fold (D15) with standard settings, not tuned on our data: learning rate 2e-5, batch 32, 4 epochs, linear schedule with 10% warmup, weight decay 0.01, gradient clipping at 1.0, bf16 autocast on the GPU, `max_length` 128 (the longest sentence is 71 tokens, so nothing is truncated). Fold *k* uses seed *k*. Each fold's `dev` rows only pick the epoch (best macro-F1). Fold *k*'s model then labels fold *k*'s test rows: CZ/SL in their own language (`orig`), EN (`native`), and CZ/SL through each MT system (`mt-<system>`). Settings live in `configs/xlmr.yaml`.
+- **O4:** the published XLM-R-ParlaSent results are quoted as context only, with the caveat that their split and training data differ from ours. The released model was trained on sentences that are in our folds, so it is never run on them.
+- **O8:** the out-of-fold embeddings (the `<s>` vector the classification head reads, from the model of the fold that held the sentence out) are saved as float16 `.npz`, sorted by uid like the LaBSE files, and committed once after the final run.
+- **Why:** with no hyperparameter search the dev split can't leak into a tuned setting, and the comparison that matters (orig vs MT, same model, same sentence) doesn't depend on squeezing out the last point of F1. One model per fold, applied to both the original and the translation, means any label change comes from the text alone. Embedding only test rows keeps the clustering free of sentences the model was trained on.
+- **Caveats:** GPU training is not bit-for-bit repeatable, so the committed predictions are the record. Four epochs and one seed per fold give no estimate of seed variance; if time allows, a second seed on one fold shows how much F1 moves.
+- **Alternatives considered:** the HF `Trainer` (more hidden defaults; a short loop is easier to check); a hyperparameter search on dev (costs runs and blurs what dev is for); training on the official split as well (O4: not needed when the published numbers are context only); mean pooling for the embeddings (the `<s>` vector is what the classifier uses).
+- **Report section:** 4.3 XLM-R, Appendix B
+
+---
+
 ## Open: decide before or during M0
 
 ### O1: Group folds by `document_id`? (resolved by D15)
@@ -209,7 +221,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Options:** (a) a stratified (grouped) 10% of the training folds; (b) the next fold round-robin, which leaves only 60% for training.
 - **Recommendation:** (a). Decide whether dev comes only from CZ/SL/EN or also from the other ParlaSent subsets.
 
-### O4: Comparing with published XLM-R-ParlaSent results
+### O4: Comparing with published XLM-R-ParlaSent results (resolved by D21: context only)
 - Published numbers are on the official test split, and the released model was **trained on sentences that are in our CV folds**. **Never run that model on our folds**: that would be leakage. Options: quote published numbers only as context, or also report our XLM-R on the official split for a like-for-like comparison.
 
 ### O5: Add a "translate-train" sparse condition?
@@ -218,7 +230,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 ### O6: MT decoding parameters (resolved by D12)
 - Beam size, `max_new_tokens`, and how to handle sentences longer than the model limit. Fix these before translating anything, and record them in every translation row.
 
-### O8: How to ship the XLM-R out-of-fold embeddings
+### O8: How to ship the XLM-R out-of-fold embeddings (resolved by D21: float16 .npz, committed once)
 - The reproduce profile needs them for clustering Alternative B, and they come from GPU training. For now `.gitignore` allows `results/embeddings/xlmr_oof/`.
 - **Recommendation:** save them as float16 `.npz` (about 20 MB in total) and commit them once, when the final XLM-R run is done. Each recommit adds another 20 MB to git history. The alternative is attaching them to a GitHub Release and having the runner download them.
 
