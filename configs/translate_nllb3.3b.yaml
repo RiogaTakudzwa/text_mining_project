@@ -1,0 +1,19 @@
+# src/translate.py: NLLB-200 3.3B, CZ/SL -> EN. A candidate main system (DECISIONS D20); same settings as D12.
+system: nllb3.3b                     # folder name, and the variant name mt-nllb3.3b
+family: nllb
+model_id: facebook/nllb-200-3.3B
+model_revision: 1a07f7d195896b2114afcb79b7b57ab512e7b43e   # pinned Hugging Face commit
+tgt_code: eng_Latn
+langs:                               # ParlaSent lang -> NLLB source code
+  CZ: ces_Latn
+  SL: slv_Latn
+
+# Decoding as D12: deterministic beam search, no sampling.
+num_beams: 4
+max_new_tokens: 256
+max_source_tokens: 512
+batch_size: 8                        # 3.3B in float32 takes ~13 GB of the 16 GB card
+dtype: float32
+
+uids: data/translations/mt_comparison/comparison_sample.csv   # the comparison sample (D20); remove to translate everything
+smoke_max_per_lang: 20

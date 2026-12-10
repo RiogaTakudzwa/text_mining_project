@@ -29,15 +29,23 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - The controls held 3 real NLLB errors that the automatic flags missed. One is "Neboli" ("in other words"), read as "not", which turns "it was irony" into "It wasn't irony". See `judge/control_review.csv` and report Table 3.3d.
 - Qwen judged the 288-sentence sample: 30% of CZ and 35% of SL random translations have a **major** error, against 67% of the flagged ones. A spot review of 20 of its majors found 15 real ("konjunktura" became "conjunctivitis", "Škocjan Caves" became "Scottish Caves"), so the true rate is about a quarter. The automatic flags catch only a small share of the errors.
 
+- Started a **comparison of MT systems** (branch `feat/mt-bakeoff`, D20). NLLB-3.3B, MADLAD-400 3B and Gemma 4 12B translated the same 200 random sentences, and Qwen judges them overnight against NLLB-600M's 30–35% major-error rate. `translate.py` now has MADLAD and local-LLM backends and a `uids:` option to translate a subset.
+- We also considered switching to NusaX, a sentiment dataset with human translations. We decided against it for now: ParlaSent's labels are human, the errors are part of what we measure, and a stronger MT system addresses the quality worry.
+
 **Decided**
 - D19: the judge is Qwen3.8 27B (local). Its *major* verdicts count as translation errors; its *minor* ones are often pedantic.
+- D20 (in progress): the main MT system will be the one with the fewest major errors on the shared sample. NLLB-600M stays as the weaker second system.
 
 **For you (Giorgio)**
 - **This matters for the analysis.** About a quarter of translations change the meaning, so a label change after MT is often a translation error, not a faithful shift of sentiment. Dropping flagged rows (D16) doesn't fix that. The plan: judge every sentence whose label changes, and report both kinds of change (D19).
 - Nothing changes in the files you read. If you want to see what NLLB gets wrong, `judge/qwen3.8-27b/fidelity.csv` has an English gloss of each source sentence next to the translation, plus the errors found.
 
+**For you (Giorgio), continued**
+- The main translations may change from NLLB-600M to a stronger system once the comparison is in (D20). Code that reads `data/translations/<system>/` should take the system name from config, not hard-code `nllb600m`.
+
 **Next**
-- `classify_xlmr.py` (O4, O8), `embed.py`, pin `requirements.txt`.
+- Read the comparison, then translate everything with the winner and rerun the flags and judge on it.
+- Meanwhile: `classify_xlmr.py` (O4, O8), `embed.py`, pin `requirements.txt`.
 
 ## 2026-12-09 · Takudzwa
 

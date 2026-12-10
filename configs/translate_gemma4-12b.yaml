@@ -1,0 +1,17 @@
+# src/translate.py: Gemma 4 12B (QAT) served by LM Studio, asked to translate CZ/SL -> EN (DECISIONS D20).
+# Before running: lms server start && lms load google/gemma-4-12b-qat --gpu max
+system: gemma4-12b
+family: llm
+model_id: google/gemma-4-12b-qat     # the LM Studio model key (`lms ls`)
+base_url: http://localhost:1234/v1
+timeout_s: 600
+seed: 0                              # temperature is always 0 (greedy)
+tgt_code: en
+langs:
+  CZ: ces
+  SL: slv
+reasoning_effort: none               # translate directly: with thinking on, Gemma spends 800-4,000 tokens per sentence
+max_new_tokens: 512                  # outputs that hit it are reported
+
+uids: data/translations/mt_comparison/comparison_sample.csv   # the comparison sample (D20); remove to translate everything
+smoke_max_per_lang: 20

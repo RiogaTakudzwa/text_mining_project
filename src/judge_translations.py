@@ -34,6 +34,7 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -426,14 +427,14 @@ def flatten(item: dict, rec: dict | None) -> dict:
             "gloss": j["literal_gloss"], "problem": None, "served_by": rec["served_by"]}
 
 
-def write_outputs(real: list[dict], cal: list[dict], cache: dict, sample, out_dir) -> None:
+def write_outputs(real: list[dict], cal: list[dict], cache: dict, sample, out_dir, suffix: str = "") -> None:
     import pandas as pd
 
     fid = pd.DataFrame([flatten(it, cache.get(it["key"])) for it in real])
     if sample is not None:
         fid = fid.merge(sample[["uid", "label", "why"]], on="uid", how="left")
         fid = fid[["uid", "lang", "label", "why", *[c for c in fid.columns if c not in ("uid", "lang", "label", "why")]]]
-    fid.to_csv(out_dir / "fidelity.csv", index=False)
+    fid.to_csv(out_dir / f"fidelity{suffix}.csv", index=False)
 
     rows = []
     for it in cal:
@@ -446,9 +447,10 @@ def write_outputs(real: list[dict], cal: list[dict], cache: dict, sample, out_di
         rows.append({"plant": it["plant"], **row, "mt_original": it["mt_original"],
                      "judge_ok": caught, "right_type": right_type})
     calib = pd.DataFrame(rows)
-    calib.to_csv(out_dir / "calibration.csv", index=False)
+    if len(calib):
+        calib.to_csv(out_dir / "calibration.csv", index=False)
 
-    judged = calib.dropna(subset=["verdict"])
+    judged = calib.dropna(subset=["verdict"]) if len(calib) else calib
     if len(judged):
         print("\nCalibration (judge_ok = planted error flagged, or control called faithful):")
         print(judged.groupby("plant").agg(n=("verdict", "size"), judge_ok=("judge_ok", "mean"),
@@ -494,12 +496,58 @@ def compare(judge_root) -> None:
     print(f"\nWrote {(judge_root / 'calibration_summary.csv').relative_to(ROOT)}")
 
 
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson interval for a proportion k/n."""
+    if n == 0:
+        return float("nan"), float("nan")
+    p, d = k / n, 1 + z * z / n
+    c, h = (p + z * z / (2 * n)) / d, z * (p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5 / d
+    return c - h, c + h
+
+
+def compare_systems(systems: list[str], judge: str, scope: str) -> None:
+    """Major-error and any-error rates of several MT systems on the same sentences, by the same judge (D20).
+    Writes data/translations/mt_comparison/comparison_<judge>.csv."""
+    import pandas as pd
+
+    suffix = "_" + Path(scope).stem
+    rows, verdicts = [], {}
+    for system in systems:
+        f = Paths().translations_dir(system) / "judge" / judge / f"fidelity{suffix}.csv"
+        if not f.exists():
+            raise SystemExit(f"{f.relative_to(ROOT)} is missing: run --judge {judge} --system {system} --scope {scope} --run")
+        fid = pd.read_csv(f)
+        verdicts[system] = fid.set_index("uid")["verdict"]
+        for lang, g in [("all", fid), *fid.groupby("lang")]:
+            done = g.dropna(subset=["verdict"])
+            n, major, anyerr = len(done), int((done["verdict"] == "major").sum()), int((done["verdict"] != "faithful").sum())
+            lo, hi = wilson(major, n)
+            rows.append({"system": system, "lang": lang, "judged": n, "not_judged": len(g) - n,
+                         "major": major, "major_rate": major / n if n else None, "major_ci_low": lo, "major_ci_high": hi,
+                         "any_error_rate": anyerr / n if n else None})
+    out = pd.DataFrame(rows)
+    path = ROOT / "data" / "translations" / "mt_comparison" / f"comparison_{judge}.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out.round(3).to_csv(path, index=False)
+    print(out.round(3).to_string(index=False))
+    # Paired view: on the same sentences, how often does each system fix or introduce a major error vs the first?
+    base = systems[0]
+    for other in systems[1:]:
+        both = pd.concat([verdicts[base], verdicts[other]], axis=1, keys=[base, other]).dropna()
+        a, b = both[base] == "major", both[other] == "major"
+        print(f"{other} vs {base} on {len(both)} sentences: major in both {int((a & b).sum())}, "
+              f"only {base} {int((a & ~b).sum())}, only {other} {int((~a & b).sum())}")
+    print(f"\nWrote {path.relative_to(ROOT)}")
+
+
 def main(config_path: str, judge_name: str | None = None, do_run: bool = False, limit: int | None = None,
-         part: str = "all") -> None:
+         part: str = "all", system: str | None = None, scope: str | None = None) -> None:
     import pandas as pd
 
     paths = Paths()
     cfg = load_config(config_path)
+    cfg["system"] = system or cfg["system"]
+    cfg["scope"] = scope or cfg["scope"]
     name = judge_name or cfg["judge"]
     if name not in cfg["judges"]:
         raise SystemExit(f"Unknown judge '{name}'. Configured: {', '.join(cfg['judges'])}")
@@ -513,20 +561,22 @@ def main(config_path: str, judge_name: str | None = None, do_run: bool = False, 
     mt = pd.concat([pd.read_json(paths.translations(cfg["system"], lang), lines=True)
                     for lang in cfg["langs"]], ignore_index=True)
     mt["lang"] = mt["uid"].map(table["lang"])
-    qa = pd.read_csv(tdir / "qa.csv")
-
-    sample = None
+    sample, suffix = None, ""
     if cfg["scope"] == "all":
         scope = mt
     elif cfg["scope"] == "spotcheck":
         sample = pd.read_csv(tdir / "spotcheck.csv")
         scope = mt[mt["uid"].isin(sample["uid"])]
-    else:
+    else:  # a uid list (MT comparison, error analysis): its own output files, so the sample's are never overwritten
         wanted = pd.read_csv(ROOT / cfg["scope"])["uid"]
         scope = mt[mt["uid"].isin(wanted)]
+        suffix = "_" + Path(cfg["scope"]).stem
+        if missing := set(wanted) - set(scope["uid"]):
+            raise SystemExit(f"{len(missing)} uids in {cfg['scope']} have no {cfg['system']} translation, e.g. {sorted(missing)[:3]}")
     real = [{"item": f"mt:{r.uid}", "kind": "real", "uid": r.uid, "lang": r.lang,
              "src_text": r.src_text, "mt_text": r.mt_text} for r in scope.itertuples()]
-    cal = calibration_items(mt, qa, set(scope["uid"]), cfg)
+    # Calibration measures the judge, not the MT system: it runs with the spot-check sample only.
+    cal = calibration_items(mt, pd.read_csv(tdir / "qa.csv"), set(scope["uid"]), cfg) if cfg["scope"] == "spotcheck" else []
     for it in real + cal:
         it["key"] = cache_key(jcfg, it["lang"], it["src_text"], it["mt_text"])
 
@@ -551,9 +601,9 @@ def main(config_path: str, judge_name: str | None = None, do_run: bool = False, 
     elif not do_run:
         print("Plan only: add --run to send the requests.")
 
-    write_outputs(real, cal, cache, sample, out_dir)
-    save_config({**cfg, "judge": name, "prompt_version": PROMPT_VERSION}, out_dir, name="judge_config.yaml")
-    print(f"\nWrote {(out_dir / 'fidelity.csv').relative_to(ROOT)} and {(out_dir / 'calibration.csv').relative_to(ROOT)}")
+    write_outputs(real, cal, cache, sample, out_dir, suffix)
+    save_config({**cfg, "judge": name, "prompt_version": PROMPT_VERSION}, out_dir, name=f"judge_config{suffix}.yaml")
+    print(f"\nWrote {(out_dir / f'fidelity{suffix}.csv').relative_to(ROOT)}" + (" and calibration.csv" if cal else ""))
 
 
 if __name__ == "__main__":
@@ -567,9 +617,16 @@ if __name__ == "__main__":
     parser.add_argument("--part", choices=["all", "calibration", "sample"], default="all",
                         help="calibration: only the planted errors and controls (to choose a judge)")
     parser.add_argument("--compare", action="store_true", help="compare the calibration of every judge run so far")
+    parser.add_argument("--system", help="judge these translations instead of the config's `system:` (MT comparison)")
+    parser.add_argument("--scope", help="override the config's `scope:` (e.g. a CSV of uids)")
+    parser.add_argument("--compare-systems", nargs="+", metavar="SYSTEM",
+                        help="compare MT systems on the --scope sample, using the judge's verdicts (D20)")
     args = parser.parse_args()
-    if args.compare:
+    if args.compare_systems:
+        cfg = load_config(args.config)
+        compare_systems(args.compare_systems, args.judge or cfg["judge"], args.scope or cfg["scope"])
+    elif args.compare:
         cfg = load_config(args.config)
         compare(Paths().translations_dir(cfg["system"]) / "judge")
     else:
-        main(args.config, args.judge, args.run, args.limit, args.part)
+        main(args.config, args.judge, args.run, args.limit, args.part, args.system, args.scope)
