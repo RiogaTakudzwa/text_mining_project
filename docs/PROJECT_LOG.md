@@ -20,6 +20,29 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 ---
 
+## 2026-12-11 · Takudzwa
+
+**Done**
+- **MT comparison finished (#9, D20).** On the same 200 random sentences, judged by Qwen: NLLB-600M 32.5% major errors, NLLB-3.3B 21.5%, Gemma 4 12B 13.0%, **MADLAD-400 3B 10.5%**. MADLAD is now the main system and translated all 5,176 sentences (33 min). NLLB-600M stays as a weaker second system. Report 3.3 covers both.
+- LaBSE embeddings for originals and both translations (#8, about 3 min on CPU).
+- **XLM-R trained** (this branch, D21): 5 folds, about 4 minutes each on the GPU. Out-of-fold macro-F1:
+
+  | | Original | MADLAD | NLLB-600M |
+  |---|---:|---:|---:|
+  | CZ | 0.726 | 0.727 | 0.710 |
+  | SL | 0.679 | 0.579 | 0.572 |
+  | EN (native) | 0.778 | | |
+
+**For you (Giorgio)**
+- **The Slovenian drop is not mainly translation errors.** Both systems lose the same 10 points, although MADLAD makes a third of NLLB's errors. Slovenian annotators label 54% of sentences Neutral and 7% Positive. XLM-R learned that Slovenian text is usually neutral, and once a sentence is in English it labels it by English habits instead: of the SL sentences it called Neutral in the original, 385 become Negative and 296 Positive after translation. Czech, whose label mix is closer to English, barely moves. This matters for how we read H1; see the open question.
+- `results/predictions/xlmr.csv` follows the WORKPLAN contract, with variants `orig`, `native`, `mt-madlad3b`, `mt-nllb600m`. The OOF embeddings are not committed yet (they will be once the design is settled; O8 says once).
+
+**Open questions**
+- Do we separate "the model expects different labels for different languages" from "translation loses sentiment"? One clean way: a translate-train XLM-R condition (train on the English translations of the CZ/SL training rows, so English text comes with Slovenian labelling habits). It costs one more 20-minute GPU run; the translations of every split already exist.
+
+**Next**
+- Settle the open question, then commit the OOF embeddings once.
+
 ## 2026-12-10 · Takudzwa
 
 **Done**
