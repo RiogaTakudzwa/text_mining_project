@@ -35,6 +35,7 @@ class Stage:
     heavy: bool = False  # GPU-heavy: skipped in the reproduce profile
     committed_outputs: tuple[str, ...] = field(default=())  # globs the reproduce profile relies on
     script: str = ""  # module in src/, when it differs from the stage name (one module, several stages)
+    args: tuple[str, ...] = field(default=())  # extra command-line arguments, e.g. ("--lang", "SL")
 
     @property
     def module(self) -> str:
@@ -47,11 +48,22 @@ STAGES = [
           committed_outputs=("data/translations/madlad3b/*.jsonl",)),
     Stage("translate_nllb600m", "configs/translate_nllb.yaml", "neural", heavy=True, script="translate",
           committed_outputs=("data/translations/nllb600m/*.jsonl",)),             # second, weaker system (D20)
+    Stage("translate_sk_bcs", "configs/translate_madlad3b_sk_bcs.yaml", "neural", heavy=True, script="translate",
+          committed_outputs=("data/translations/madlad3b/SK.jsonl", "data/translations/madlad3b/BCS.jsonl")),  # D22
     Stage("check_translations", "configs/check_translations.yaml", "neural"),
     Stage("preprocess", "configs/preprocess.yaml", "classical"),
     Stage("classify_sparse", "configs/sparse.yaml", "classical"),
     Stage("classify_xlmr", "configs/xlmr.yaml", "neural", heavy=True,
           committed_outputs=("results/predictions/xlmr.csv", "results/embeddings/xlmr_oof/*.npz")),
+    # D22: per-language models (the H1 headline), then the pooled translate-train variants
+    *[Stage(f"classify_xlmr{tag}_{lang.lower()}", cfg, "neural", heavy=True, script="classify_xlmr",
+            args=("--lang", lang), committed_outputs=(f"results/predictions/{name}-{lang.lower()}.csv",))
+      for tag, cfg, name in (("", "configs/xlmr.yaml", "xlmr"), ("_tt", "configs/xlmr_tt_madlad3b.yaml", "xlmr-tt-madlad3b"))
+      for lang in ("CZ", "SL")],
+    Stage("classify_xlmr_tt", "configs/xlmr_tt_madlad3b.yaml", "neural", heavy=True, script="classify_xlmr",
+          committed_outputs=("results/predictions/xlmr-tt-madlad3b.csv",)),
+    Stage("classify_xlmr_tt_all", "configs/xlmr_tt_madlad3b_all.yaml", "neural", heavy=True, script="classify_xlmr",
+          committed_outputs=("results/predictions/xlmr-tt-madlad3b-all.csv",)),
     Stage("embed", "configs/embed.yaml", "neural"),
     Stage("embed_sparse", "configs/embed_sparse.yaml", "classical"),
     Stage("cluster", "configs/cluster.yaml", "classical"),
@@ -118,7 +130,7 @@ def main() -> None:
 
     timings = []
     for s in plan:
-        cmd = [sys.executable, "-m", s.module, "--config", s.config] + (["--smoke"] if smoke else [])
+        cmd = [sys.executable, "-m", s.module, "--config", s.config, *s.args] + (["--smoke"] if smoke else [])
         print(f"\nrun   {s.name}  ({' '.join(cmd[1:])})", flush=True)
         t0 = time.perf_counter()
         result = subprocess.run(cmd, cwd=ROOT)

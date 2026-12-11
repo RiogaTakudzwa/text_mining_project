@@ -1,0 +1,21 @@
+# src/translate.py: MADLAD-400 3B (Google, T5), SK/BCS -> EN, for the all-English translate-train XLM-R (DECISIONS D22).
+# SK and BCS are training-only languages, never evaluated; same model and decoding as configs/translate_madlad3b.yaml.
+system: madlad3b
+family: madlad
+model_id: google/madlad400-3b-mt
+model_revision: fa184c675da0b5c9e1c8694fccd4e12e2d422094   # pinned Hugging Face commit
+src_prefix: "<2en> "                 # MADLAD names the target language with a prefix on the source
+tgt_code: en
+config_name: config_sk_bcs.yaml      # keeps the CZ/SL run's config.yaml
+langs:                               # ParlaSent lang -> source code (recorded only: MADLAD detects the source)
+  SK: sk
+  BCS: hbs                           # Bosnian/Croatian/Serbian (ISO 639-3 macrolanguage)
+
+# Decoding as D12: deterministic beam search, no sampling.
+num_beams: 4
+max_new_tokens: 256
+max_source_tokens: 512
+batch_size: 4                        # 3B in float32: 16 runs out of memory on the 16 GB card
+dtype: float32                       # T5 models overflow in float16
+
+smoke_max_per_lang: 20

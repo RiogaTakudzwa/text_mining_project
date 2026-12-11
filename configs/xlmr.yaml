@@ -1,4 +1,6 @@
 # src/classify_xlmr.py: XLM-R-base fine-tuning, one model per fold (DECISIONS D15, D21)
+name: xlmr                # output names: results/predictions/<name>.csv, results/embeddings/<name>_oof/
+translate_train: null     # a system name trains CZ/SL on its English translations instead (D22)
 model: FacebookAI/xlm-roberta-base
 revision: e73636d4f797dec63c3081bb6ed5c7b0bb3f2089   # pinned Hugging Face commit
 
@@ -11,6 +13,7 @@ weight_decay: 0.01
 warmup_ratio: 0.1
 max_grad_norm: 1.0
 epochs: 4                # the epoch with the best dev macro-F1 is kept
+per_lang_epochs: 20      # --lang models: one language is ~1/10 of the data; 4 epochs (~200 updates) left them undertrained (D22)
 bf16: true               # autocast on the GPU; weights and optimizer stay float32
 eval_batch_size: 128
 seed: 0                  # fold k uses seed + k

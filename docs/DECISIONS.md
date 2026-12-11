@@ -204,6 +204,37 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Alternatives considered:** the HF `Trainer` (more hidden defaults; a short loop is easier to check); a hyperparameter search on dev (costs runs and blurs what dev is for); training on the official split as well (O4: not needed when the published numbers are context only); mean pooling for the embeddings (the `<s>` vector is what the classifier uses).
 - **Report section:** 4.3 XLM-R, Appendix B
 
+### D22: H1 is measured with one XLM-R model per language; the pooled model shows a label-prior shift
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-11
+- **Finding that led here:** the pooled XLM-R of D21 (trained on all five languages) loses 10 points of SL macro-F1 on translations, equally through MADLAD and NLLB-600M, although MADLAD makes a third of NLLB's errors. SL annotators label 54% of sentences Neutral and 7% Positive (EN 34% and 26%). The pooled model ties those habits to Slovenian-looking text, and applies the habits of English text to the translation: it predicts Neutral for 56% of SL originals but 33% of their translations.
+- **Decision:** H1 (does MT preserve sentiment?) is measured with **one model per language** (`classify_xlmr.py --lang CZ|SL`): train, pick the epoch and test on that language's rows only, once on the originals and once on MADLAD's English of the same rows (translate-train, `configs/xlmr_tt_madlad3b.yaml`). The label mix is then the same in both, and only the language of the text differs. The headline comparison is *trained and tested on originals* vs *trained and tested on translations*. The pooled runs are reported as a second finding: what happens when a multilingual model meets translated text.
+- **Settings:** as D21, except `per_lang_epochs: 20` for the per-language models. One language is about a tenth of the pooled data, and at 4 epochs (about 200 updates) dev macro-F1 stayed at the majority-class level (0.235) after epoch 1 and most folds kept their last epoch. At 20 epochs (about 1,000 updates against the pooled model's 2,000) dev macro-F1 is 0.57–0.79 and 19 of 20 folds keep an earlier epoch. 20 was set before seeing the rerun's test results; the 4-epoch runs are not kept.
+- **Results** (out-of-fold macro-F1, 95% paired bootstrap interval on the test sentences in brackets):
+
+  | Model | Test text | CZ | SL |
+  |---|---|---:|---:|
+  | Pooled, trained on originals (D21) | original | 0.726 | 0.679 |
+  | | MADLAD | 0.727 | 0.579 |
+  | Pooled, CZ/SL trained as MADLAD English | MADLAD | 0.724 | 0.626 |
+  | | original | 0.721 | 0.573 |
+  | Pooled, all English (CZ/SL/SK/BCS as MADLAD English) | MADLAD | 0.742 | 0.592 |
+  | Per language, trained on originals | original | 0.692 | 0.607 |
+  | | MADLAD | 0.703 | 0.606 |
+  | **Per language, trained on MADLAD English** | **MADLAD** | **0.722** | **0.654** |
+  | | NLLB-600M | 0.710 | 0.674 |
+
+  - Per language, translating costs nothing: training and testing on MADLAD's English beats training and testing on the original by +0.030 [+0.009, +0.052] for CZ and +0.047 [+0.019, +0.074] for SL. Even the model trained on originals loses nothing on the translations (CZ +0.011 [−0.008, +0.029], SL −0.000 [−0.026, +0.026]).
+  - Pooled, the same SL translations cost −0.100 [−0.125, −0.076]. The loss comes from pooling languages with different label habits, not from translation.
+  - The mirror case confirms it: the pooled model trained on SL's translations scores 0.573 on the SL *originals*. Whichever form of the text the model did not train on, it labels by the other languages' habits.
+  - All-English pooling does not help SL (0.592). Its training data is then all English, and SL's labels are a small minority in it (SL translations are predicted Neutral 31% of the time).
+- **How to read the per-language gain:** XLM-R saw far more English than Czech or Slovenian in pretraining, so with about 1,900 training sentences it learns better from English. The gain is that advantage minus whatever sentiment translation loses. So the result is "no measurable net loss", not "translation adds sentiment". The error analysis (judge the sentences whose label changes, D19) is where actual losses show up.
+- **Translations added:** MADLAD translated SK (2,600) and BCS (5,200) for the all-English model (`configs/translate_madlad3b_sk_bcs.yaml`, 55 min, same model and decoding as D20; config saved as `data/translations/madlad3b/config_sk_bcs.yaml`). They are training-only and not judged. Two outputs loop (SK-train-50967-12 "Disgusting, disgusting, …"; BCS-addtest-112542-2372, a list of year ranges); kept, as D16 flags and never filters.
+- **Not translation augmentation (D06):** each sentence appears once in a model, either as its original or as its translation, never both.
+- **Caveats:** one seed per fold; dev macro-F1 varies by 0.1 between folds, so differences of 1–2 points between models are within training noise even where the bootstrap (test sentences only) excludes zero. The per-language models are weaker than the pooled one on originals (CZ 0.692 vs 0.726, SL 0.607 vs 0.679): pooling adds data, and that is worth more than the label-habit problem it causes on originals.
+- **Outputs:** `results/predictions/xlmr-<cz|sl>.csv`, `xlmr-tt-madlad3b-<cz|sl>.csv` (per language), `xlmr-tt-madlad3b.csv`, `xlmr-tt-madlad3b-all.csv` (pooled), each with `_training.csv` and `_config.yaml`. Only the D21 pooled model's embeddings are committed (O8); the others are not needed for clustering.
+- **Relation to O5:** O5 asks the same question for the sparse model (Giorgio). The XLM-R result suggests the answer matters there too: a per-language TF-IDF model on translations would be the matching design.
+- **Report section:** 4.3 XLM-R, 6 Results (H1), 7 Discussion
+
 ---
 
 ## Open: decide before or during M0
@@ -224,7 +255,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 ### O4: Comparing with published XLM-R-ParlaSent results (resolved by D21: context only)
 - Published numbers are on the official test split, and the released model was **trained on sentences that are in our CV folds**. **Never run that model on our folds**: that would be leakage. Options: quote published numbers only as context, or also report our XLM-R on the official split for a like-for-like comparison.
 
-### O5: Add a "translate-train" sparse condition?
+### O5: Add a "translate-train" sparse condition? (XLM-R side done in D22; sparse side open)
 - Train TF-IDF + LR on the *translated* training folds of CZ/SL and test on the translated test fold. This removes the UK-domain confound in D05, because the same sentences and labels are used and only the language changes. It is not augmentation (D06), because translated and original data are never mixed in one model. Cost: little, since the translations already exist.
 
 ### O6: MT decoding parameters (resolved by D12)

@@ -37,11 +37,25 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - **The Slovenian drop is not mainly translation errors.** Both systems lose the same 10 points, although MADLAD makes a third of NLLB's errors. Slovenian annotators label 54% of sentences Neutral and 7% Positive. XLM-R learned that Slovenian text is usually neutral, and once a sentence is in English it labels it by English habits instead: of the SL sentences it called Neutral in the original, 385 become Negative and 296 Positive after translation. Czech, whose label mix is closer to English, barely moves. This matters for how we read H1; see the open question.
 - `results/predictions/xlmr.csv` follows the WORKPLAN contract, with variants `orig`, `native`, `mt-madlad3b`, `mt-nllb600m`. The OOF embeddings are not committed yet (they will be once the design is settled; O8 says once).
 
-**Open questions**
-- Do we separate "the model expects different labels for different languages" from "translation loses sentiment"? One clean way: a translate-train XLM-R condition (train on the English translations of the CZ/SL training rows, so English text comes with Slovenian labelling habits). It costs one more 20-minute GPU run; the translations of every split already exist.
+- **Separated the two effects (D22).** Per-language XLM-R models (one per language, so the label mix is fixed) show **no measurable loss from translation**: trained and tested on MADLAD's English, SL scores 0.654 against 0.607 on the originals, CZ 0.722 against 0.692. The 10-point SL drop only appears in the pooled model, which mixes languages with different label habits. MADLAD also translated SK and BCS (55 min) for an all-English pooled model; it doesn't help SL (0.592). Per-language models needed 20 epochs instead of 4: at 4 they were stuck near the majority class.
+
+  | Model | Test text | CZ | SL |
+  |---|---|---:|---:|
+  | Pooled, originals | original | 0.726 | 0.679 |
+  | | MADLAD | 0.727 | 0.579 |
+  | Per language, originals | original | 0.692 | 0.607 |
+  | Per language, MADLAD English | MADLAD | 0.722 | 0.654 |
+
+**Decided**
+- D22: H1's headline comparison uses one model per language (originals vs translations); the pooled results are a second finding about multilingual models and label habits.
+
+**For you (Giorgio), continued**
+- The new prediction files (`xlmr-cz.csv`, `xlmr-tt-madlad3b-sl.csv` and so on) follow the same contract as `xlmr.csv`. D22 lists which is which.
+- O5 (translate-train for TF-IDF) now has a matching XLM-R result. Your per-language TF-IDF trained on translated CZ/SL would make the sparse and neural sides line up.
 
 **Next**
-- Settle the open question, then commit the OOF embeddings once.
+- Commit the D21 OOF embeddings (O8) and open the PR for `feat/xlmr`.
+- Error analysis: judge the sentences whose label changes.
 
 ## 2026-12-10 · Takudzwa
 
