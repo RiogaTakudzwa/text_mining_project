@@ -1,0 +1,45 @@
+system: nllb600m
+langs:
+- CZ
+- SL
+scope: spotcheck
+calibration:
+  per_type: 10
+  controls: 20
+  min_labse_sim: 0.9
+  words:
+  - 8
+  - 40
+seed: 0
+judge: qwen3.8-27b
+judges:
+  gemma4-12b:
+    backend: local
+    model: google/gemma-4-12b-qat
+  ministral-14b:
+    backend: local
+    model: mistralai/ministral-3-14b-reasoning
+  qwen3.8-27b:
+    backend: local
+    model: qwen3.8-27b-gsq-rco
+  claude-opus:
+    backend: anthropic
+    model: claude-opus-5-5
+    effort: medium
+    fallbacks: default
+    workers: 4
+    max_tokens: 8000
+    price_per_mtok:
+      input: 4.0
+      output: 20.0
+      cache_read: 0.2
+      cache_write: 5.0
+    estimate_output_tokens: 1500
+local:
+  base_url: http://localhost:1234/v1
+  temperature: 0
+  seed: 0
+  max_tokens: 20000
+  timeout_s: 600
+  workers: 1
+prompt_version: fidelity-v1

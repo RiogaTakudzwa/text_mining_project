@@ -15,7 +15,7 @@ is committed, and which numbers a reader can recompute on which hardware.
 | NLLB-200 distilled 600M (`facebook/nllb-200-distilled-600M`) | commit `f8d333a` |
 | LaBSE (`sentence-transformers/LaBSE`) | commit `836121a` |
 | XLM-R base (`xlm-roberta-base`) | **[TO FILL]** |
-| LLM fidelity judge | `claude-opus-5-5`, prompt version `fidelity-v1` |
+| LLM fidelity judge | Qwen3.8 27B via LM Studio (`qwen3.8-27b-gsq-rco`), temperature 0, prompt version `fidelity-v1` |
 
 **Setup.** `python3 setup_env.py` creates a virtual environment and installs the PyTorch build that matches the machine:
 CUDA 12.8 when an NVIDIA GPU is found, CPU-only otherwise. It then installs the remaining requirements and downloads the
@@ -35,7 +35,7 @@ recomputed.
 | Fold assignments | `data/folds/assignments.csv` | fixed evaluation protocol; regenerated and compared byte for byte on every run |
 | NLLB translations | `data/translations/nllb600m/{CZ,SL}.jsonl` | GPU stage |
 | Translation flags, judged sample | `data/translations/nllb600m/{qa,spotcheck}.csv` | fixed sample for the judge |
-| LLM fidelity judgments | `data/translations/nllb600m/judge/` | paid API calls; not exactly reproducible |
+| LLM fidelity judgments | `data/translations/nllb600m/judge/` | hours of GPU time; not exactly reproducible |
 | XLM-R predictions and out-of-fold embeddings | **[TO FILL]** | five GPU fine-tuning runs |
 | Metrics | `results/metrics/` **[TO FILL]** | the reported numbers |
 
@@ -50,9 +50,10 @@ The translations are derivative work of ParlaSent and are released under the sam
 | `smoke` | Every stage on a small sample (50 sentences per subset and original split), written to separate folders. It only checks that the code runs end to end. | CPU | minutes |
 
 A reader with a CPU-only laptop can therefore recompute every number in the report from the committed GPU outputs, and a
-reader with a GPU can also regenerate those outputs. The LLM fidelity check is not part of any profile, because it needs
-API credentials and costs money (`python -m src.judge_translations --config configs/judge_translations.yaml` plans the
-requests without sending them). Its answers are read from the committed file.
+reader with a GPU can also regenerate those outputs. The LLM fidelity check is not part of any profile, because it needs a
+local model server (LM Studio) and about 3.5 hours of GPU time for the sample. Its answers are read from the committed
+files; `python -m src.judge_translations --config configs/judge_translations.yaml` shows what it would run without
+running it.
 
 **Determinism checks.**
 

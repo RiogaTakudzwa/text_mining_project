@@ -1,0 +1,4 @@
+judge,judged,no_answer,planted_caught,right_type,controls_faithful,controls_no_major,caught_addition,caught_entity_or_number,caught_negation,caught_omission,s_per_call
+gemma4-12b,50,10,1.0,1.0,0.86,0.86,1.0,1.0,1.0,1.0,47.5
+ministral-14b,22,38,1.0,1.0,0.4,0.8,1.0,1.0,1.0,1.0,186.43
+qwen3.8-27b,60,0,1.0,1.0,0.45,0.85,1.0,1.0,1.0,1.0,55.39

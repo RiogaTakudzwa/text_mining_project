@@ -1,5 +1,5 @@
-# src/judge_translations.py: LLM fidelity check of the translations (DECISIONS D18)
-# Not a run_pipeline stage: it needs Claude API credentials and costs money. Its outputs are committed.
+# src/judge_translations.py: LLM fidelity check of the translations (DECISIONS D18, D19)
+# Not a run_pipeline stage: it needs a judge model (local or API). Its outputs are committed.
 system: nllb600m
 langs: [CZ, SL]
 
@@ -7,13 +7,7 @@ langs: [CZ, SL]
 # "all", or a path to a CSV with a `uid` column (e.g. sentences whose label changed, for error analysis).
 scope: spotcheck
 
-model: claude-opus-5-5
-effort: medium            # thinking is always on for this model; effort is the only control
-max_tokens: 8000          # thinking + the answer; a typical call uses far fewer
-fallbacks: default        # server-side fallback if the model declines a request (beta server-side-fallback-2026-07-01)
-workers: 4                # parallel requests
-
-# Planted errors in known-good translations, to measure what the judge catches (and controls left unchanged).
+# Planted errors in known-good translations, to measure what a judge catches (and controls left unchanged).
 calibration:
   per_type: 10            # per planted error type
   controls: 20            # unchanged translations
@@ -21,6 +15,26 @@ calibration:
   words: [8, 40]          # base sentence length in words
 seed: 0
 
-# USD per million tokens, for the cost estimate only (claude-opus-5-5; check current pricing before a big run)
-price_per_mtok: {input: 4.0, output: 20.0, cache_read: 0.2, cache_write: 5.0}
-estimate_output_tokens: 1500   # per call, used until real calls have been measured
+judge: qwen3.8-27b        # chosen by calibration (D19); --judge <name> picks another. Each writes to judge/<name>/
+judges:
+  gemma4-12b:    {backend: local, model: google/gemma-4-12b-qat}
+  ministral-14b: {backend: local, model: mistralai/ministral-3-14b-reasoning}
+  qwen3.8-27b:   {backend: local, model: qwen3.8-27b-gsq-rco}
+  claude-opus:
+    backend: anthropic
+    model: claude-opus-5-5
+    effort: medium        # thinking is always on for this model; effort is the only control
+    fallbacks: default    # server-side fallback if the model declines (beta server-side-fallback-2026-07-01)
+    workers: 4
+    max_tokens: 8000
+    price_per_mtok: {input: 4.0, output: 20.0, cache_read: 0.2, cache_write: 5.0}  # check current pricing
+    estimate_output_tokens: 1500
+
+# Defaults for every local judge (LM Studio's OpenAI-compatible server)
+local:
+  base_url: http://localhost:1234/v1
+  temperature: 0          # as repeatable as the server allows
+  seed: 0
+  max_tokens: 20000       # reasoning models think before answering; load models with --context-length 24576
+  timeout_s: 600
+  workers: 1              # one GPU: requests queue anyway
