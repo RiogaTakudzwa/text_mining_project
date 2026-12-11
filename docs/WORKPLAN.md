@@ -130,7 +130,7 @@ Each of us still owns one side of every baseline-vs-alternative comparison, and 
 3. **XLM-R predictions and OOF embeddings** (M2–M3) → metrics and clustering Alternative B.
 
 The classical track is never blocked. Until the real files land, it builds and tests against the sparse baseline's own predictions and smoke-run outputs, which use the same formats (§3).
-LaBSE embeddings aren't committed. The classical track regenerates them on CPU with `python run_pipeline.py --only embed`, which takes about 2 minutes (5 files: CZ and SL originals and their NLLB-600M translations, and native EN).
+LaBSE embeddings aren't committed. The classical track regenerates them on CPU with `python run_pipeline.py --only embed`, which takes about 3 minutes (7 files: CZ and SL originals, their MADLAD and NLLB-600M translations, and native EN).
 
 **If one track falls behind,** `metrics_clustering.py` and the UMAP notebook are the easiest pieces to move across.
 

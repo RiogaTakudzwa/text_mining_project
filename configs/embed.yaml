@@ -9,4 +9,4 @@ originals:                           # ParlaSent lang -> variant name (WORKPLAN 
   SL: orig
   EN: native
 translated_langs: [CZ, SL]
-mt_systems: [nllb600m]               # every system listed must have translated every evaluated sentence (D20 may add one)
+mt_systems: [madlad3b, nllb600m]   # main system first (D20); every system listed must have translated every evaluated sentence
