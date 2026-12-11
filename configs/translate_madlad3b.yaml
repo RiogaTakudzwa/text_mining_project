@@ -16,5 +16,5 @@ max_source_tokens: 512
 batch_size: 4                        # 3B in float32: 16 runs out of memory on the 16 GB card
 dtype: float32                       # T5 models overflow in float16
 
-uids: data/translations/mt_comparison/comparison_sample.csv   # the comparison sample (D20); remove to translate everything
+# uids: data/translations/mt_comparison/comparison_sample.csv   # set for the D20 comparison; unset = every sentence
 smoke_max_per_lang: 20

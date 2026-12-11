@@ -1,4 +1,3 @@
-system: nllb600m
 langs:
 - CZ
 - SL
@@ -11,3 +10,4 @@ len_ratio_range:
 loop_min_repeats: 3
 spotcheck_random_per_lang: 100
 seed: 0
+system: nllb600m

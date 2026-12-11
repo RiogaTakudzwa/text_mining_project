@@ -1,5 +1,5 @@
 # src/check_translations.py: flag likely MT failures (DECISIONS D16)
-system: nllb600m
+systems: [madlad3b, nllb600m]   # main system first (D20); each gets its own qa.csv and spotcheck.csv
 langs: [CZ, SL]
 labse_model: sentence-transformers/LaBSE
 labse_revision: 836121a0533e5664b21c7aacc5d22951f2b8b25b   # pinned Hugging Face commit

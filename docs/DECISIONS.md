@@ -28,7 +28,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 ### D02: NLLB-200 600M distilled as the main MT system
 - **Status:** decided · **Date:** 2026-12-07
 - **Decision:** `facebook/nllb-200-distilled-600M`, inference only. M2M-100 and OPUS-MT are optional robustness checks.
-- **Amended by D20:** the main system will be chosen by measured fidelity among NLLB-600M, NLLB-3.3B, MADLAD-400 3B and Gemma 4 12B.
+- **Amended by D20:** the main system is MADLAD-400 3B, chosen by measured fidelity; NLLB-600M stays as a weaker second system.
 - **Why:** _to fill: open licence, covers ces/slv, fits on a 16 GB GPU, widely used baseline…_
 - **Report section:** 3.3 Translation
 
@@ -162,8 +162,8 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Alternatives considered:** the Claude API (works, about $10 for the sample, but unnecessary spend); a judge running through Claude Code itself (scripted calls go through the API anyway, and are billed separately from the Claude Code plan); Gemma 4 12B (as accurate on the items it answered, but 17% unanswered).
 - **Report section:** 3.3 Translation, 8 Limitations, Appendix B
 
-### D20: Choose the main MT system by measured fidelity (comparison in progress; amends D02)
-- **Status:** in progress · **Owner:** Takudzwa · **Date:** 2026-12-10
+### D20: The main MT system is MADLAD-400 3B, chosen by measured fidelity; NLLB-600M is kept as a weaker second system (amends D02)
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-11 (comparison run 2026-12-10)
 - **Decision:** before XLM-R, compare candidate MT systems on the same 200 sentences: the random half of `spotcheck.csv`, 100 per language (`data/translations/mt_comparison/comparison_sample.csv`). Each system's translations are judged by the D19 judge, Qwen3.8 27B, with the same prompt. The system with the fewest major errors becomes the main system and translates every sentence. NLLB-600M stays as a second, weaker system, since its translations and checks already exist. Candidates:
 
   | System | Family | Settings |
@@ -173,6 +173,18 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
   | `madlad3b`, MADLAD-400 3B @ `fa184c6` | dedicated MT (T5) | as D12, float32, batch 4, `<2en>` prefix |
   | `gemma4-12b`, Gemma 4 12B QAT in LM Studio | general LLM | one sentence per request, temperature 0, reasoning off, a fixed instruction (`LLM_PROMPT` in `translate.py`) |
 
+- **Result** (`mt_comparison/comparison_qwen3.8-27b.csv`, every sentence judged; 95% Wilson intervals):
+
+  | System | Major errors, all | CZ | SL | Any error | Major only in this system / only in NLLB-600M (paired) |
+  |---|---:|---:|---:|---:|---:|
+  | NLLB-600M | 32.5% (26–39) | 30% | 35% | 57% | – |
+  | NLLB-3.3B | 21.5% (16–28) | 19% | 24% | 48% | 15 / 37 |
+  | **MADLAD-400 3B** | **10.5% (7–16)** | 10% | 11% | 30% | 5 / 49 |
+  | Gemma 4 12B | 13.0% (9–18) | 6% | 20% | 31% | 9 / 48 |
+
+  MADLAD has the fewest major errors, and the same rate in both languages. Gemma is as good overall (the intervals overlap) and best on Czech, but weaker on Slovenian, a prompt-dependent LLM, and not exactly repeatable. MADLAD is a dedicated MT model with deterministic beam search and an Apache licence, so it is the main system. Of NLLB-600M's 65 major errors, MADLAD avoids 49 and adds 5 of its own.
+- **Judge check:** we read 8 of Qwen's major and 8 of its faithful verdicts on MADLAD. 5 of 8 majors are real (*zamijavka*, "the cat meows", became "a nod"; *slana*, "frost", became "salt"), 3 are over-calls; 7 of 8 faithful verdicts are right (the miss: *tunelů*, Czech slang for asset-stripping schemes, became "tunnels"). That matches the precision measured on NLLB-600M (D19), so nothing suggests the judge favours MADLAD's style. Two Gemma judgments ran out of tokens at 20,000 and were rerun with 36,000.
+- **Consequences:** MADLAD translates every sentence (`configs/translate_madlad3b.yaml`, stage `translate`), NLLB-600M keeps its stage (`translate_nllb600m`), and the checks, embeddings and XLM-R run on both. With two systems about 20 points apart in major errors, H1 can also ask whether the better translation keeps sentiment better.
 - **Why:** the judge puts NLLB-600M's major-error rate near a quarter of sentences (D19). It is the smallest NLLB model, and the GPU can run larger ones. Two systems of different quality also let H1 ask whether better translation preserves sentiment better. Choosing by measurement on a shared sample, rather than by reputation, gives D02 the reason it is missing.
 - **Judge independence:** Qwen is not a candidate, because a model judging its own translations tends to favour them. Gemma is a candidate as a translator only; it is not the judge.
 - **Settings found along the way:** with reasoning on, Gemma spent 800–4,000 tokens per sentence (15–80 s) and sometimes ran out before answering. With `reasoning_effort: none` it translates in about 0.5 s, which is how LLMs are normally used for MT. At temperature 0 it is not fully repeatable: a rerun gave the same output for 91 of 100 Czech sentences. The committed file is the record. MADLAD in float32 runs out of memory at batch 16, so it uses batch 4.

@@ -34,16 +34,19 @@ class Stage:
     owner: str
     heavy: bool = False  # GPU-heavy: skipped in the reproduce profile
     committed_outputs: tuple[str, ...] = field(default=())  # globs the reproduce profile relies on
+    script: str = ""  # module in src/, when it differs from the stage name (one module, several stages)
 
     @property
     def module(self) -> str:
-        return f"src.{self.name}"
+        return f"src.{self.script or self.name}"
 
 
 STAGES = [
     Stage("data", "configs/data.yaml", "neural"),
-    Stage("translate", "configs/translate_nllb.yaml", "neural", heavy=True,
-          committed_outputs=("data/translations/nllb600m/*.jsonl",)),
+    Stage("translate", "configs/translate_madlad3b.yaml", "neural", heavy=True,   # main MT system (D20)
+          committed_outputs=("data/translations/madlad3b/*.jsonl",)),
+    Stage("translate_nllb600m", "configs/translate_nllb.yaml", "neural", heavy=True, script="translate",
+          committed_outputs=("data/translations/nllb600m/*.jsonl",)),             # second, weaker system (D20)
     Stage("check_translations", "configs/check_translations.yaml", "neural"),
     Stage("preprocess", "configs/preprocess.yaml", "classical"),
     Stage("classify_sparse", "configs/sparse.yaml", "classical"),

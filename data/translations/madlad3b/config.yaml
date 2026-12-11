@@ -12,5 +12,4 @@ max_new_tokens: 256
 max_source_tokens: 512
 batch_size: 4
 dtype: float32
-uids: data/translations/mt_comparison/comparison_sample.csv
 smoke_max_per_lang: 20

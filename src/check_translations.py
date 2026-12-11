@@ -53,6 +53,13 @@ def main(config_path: str, smoke: bool = False) -> None:
     import pandas as pd
 
     table = pd.read_parquet(paths.table).set_index("uid")
+    for system in cfg["systems"]:  # every MT system is checked the same way (D20)
+        check_system({**{k: v for k, v in cfg.items() if k != "systems"}, "system": system}, table, paths)
+
+
+def check_system(cfg: dict, table, paths: Paths) -> None:
+    import pandas as pd
+
     mt = pd.concat([pd.read_json(paths.translations(cfg["system"], lang), lines=True)
                     for lang in cfg["langs"]], ignore_index=True)
     mt["lang"] = mt["uid"].map(table["lang"])

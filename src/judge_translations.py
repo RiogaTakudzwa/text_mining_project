@@ -20,7 +20,7 @@ Judges (configs/judge_translations.yaml): local models served by LM Studio (free
 the Anthropic API (costs money; credentials: `ant auth login` or ANTHROPIC_API_KEY).
 This is not a run_pipeline stage. Its outputs are committed.
 
-    lms server start && lms load google/gemma-4-12b-qat --context-length 24576 --gpu max
+    lms server start && lms load google/gemma-4-12b-qat --context-length 40960 --gpu max
     python -m src.judge_translations --config configs/judge_translations.yaml                  # plan only
     python -m src.judge_translations --config ... --judge gemma4-12b --part calibration --run   # calibrate one judge
     python -m src.judge_translations --config ... --compare                                     # compare judges
@@ -257,7 +257,7 @@ class LocalJudge:
             served = {m["id"] for m in self.client.get("/models").json()["data"]}
         except httpx.ConnectError:
             raise SystemExit(f"No server at {jcfg['base_url']}. Start LM Studio's server and load the model:\n"
-                             f"  lms server start\n  lms load {jcfg['model']} --context-length 24576 --gpu max")
+                             f"  lms server start\n  lms load {jcfg['model']} --context-length 40960 --gpu max")
         if jcfg["model"] not in served:
             raise SystemExit(f"LM Studio does not offer '{jcfg['model']}'. It offers: {', '.join(sorted(served))}")
         self.schema = inline_refs(Judgment.model_json_schema())
@@ -576,7 +576,7 @@ def main(config_path: str, judge_name: str | None = None, do_run: bool = False, 
     real = [{"item": f"mt:{r.uid}", "kind": "real", "uid": r.uid, "lang": r.lang,
              "src_text": r.src_text, "mt_text": r.mt_text} for r in scope.itertuples()]
     # Calibration measures the judge, not the MT system: it runs with the spot-check sample only.
-    cal = calibration_items(mt, pd.read_csv(tdir / "qa.csv"), set(scope["uid"]), cfg) if cfg["scope"] == "spotcheck" else []
+    cal = calibration_items(mt, pd.read_csv(tdir / "qa.csv"), set(scope["uid"]), cfg) if cfg["scope"] == "spotcheck" and part != "sample" else []
     for it in real + cal:
         it["key"] = cache_key(jcfg, it["lang"], it["src_text"], it["mt_text"])
 
