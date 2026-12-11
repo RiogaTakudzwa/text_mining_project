@@ -29,7 +29,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Status:** decided · **Date:** 2026-12-07
 - **Decision:** `facebook/nllb-200-distilled-600M`, inference only. M2M-100 and OPUS-MT are optional robustness checks.
 - **Amended by D20:** the main system is MADLAD-400 3B, chosen by measured fidelity; NLLB-600M stays as a weaker second system.
-- **Why:** _to fill: open licence, covers ces/slv, fits on a 16 GB GPU, widely used baseline…_
+- **Why:** open weights (CC BY-NC 4.0, non-commercial, which covers coursework), Czech and Slovenian in one model, fits easily on a 16 GB GPU, and a widely used baseline.
 - **Report section:** 3.3 Translation
 
 ### D03: 5-fold stratified CV instead of the official ParlaSent split
@@ -184,6 +184,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 
   MADLAD has the fewest major errors, and the same rate in both languages. Gemma is as good overall (the intervals overlap) and best on Czech, but weaker on Slovenian, a prompt-dependent LLM, and not exactly repeatable. MADLAD is a dedicated MT model with deterministic beam search and an Apache licence, so it is the main system. Of NLLB-600M's 65 major errors, MADLAD avoids 49 and adds 5 of its own.
 - **Judge check:** we read 8 of Qwen's major and 8 of its faithful verdicts on MADLAD. 5 of 8 majors are real (*zamijavka*, "the cat meows", became "a nod"; *slana*, "frost", became "salt"), 3 are over-calls; 7 of 8 faithful verdicts are right (the miss: *tunelů*, Czech slang for asset-stripping schemes, became "tunnels"). That matches the precision measured on NLLB-600M (D19), so nothing suggests the judge favours MADLAD's style. Two Gemma judgments ran out of tokens at 20,000 and were rerun with 36,000.
+- **Full run:** MADLAD's 5,176 translations have 52 D16 flags (1.0%), mostly false alarms (greetings that translate alike, repetitions the speaker made). On its flagged translations outside the random sample, the judge finds 12 of 51 major (24%), against 67% for NLLB-600M's, so for MADLAD the flags barely separate good from bad translations.
 - **Consequences:** MADLAD translates every sentence (`configs/translate_madlad3b.yaml`, stage `translate`), NLLB-600M keeps its stage (`translate_nllb600m`), and the checks, embeddings and XLM-R run on both. With two systems about 20 points apart in major errors, H1 can also ask whether the better translation keeps sentiment better.
 - **Why:** the judge puts NLLB-600M's major-error rate near a quarter of sentences (D19). It is the smallest NLLB model, and the GPU can run larger ones. Two systems of different quality also let H1 ask whether better translation preserves sentiment better. Choosing by measurement on a shared sample, rather than by reputation, gives D02 the reason it is missing.
 - **Judge independence:** Qwen is not a candidate, because a model judging its own translations tends to favour them. Gemma is a candidate as a translator only; it is not the judge.
