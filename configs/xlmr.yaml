@@ -20,7 +20,7 @@ variants:                # evaluated language -> variant name of its own text (W
   SL: orig
   EN: native
 translated_langs: [CZ, SL]
-mt_systems: [nllb600m]   # each adds mt-<system> predictions; D20 will add the chosen main system
+mt_systems: [madlad3b, nllb600m]   # each adds mt-<system> predictions: the main system (D20) and the weaker one
 
 smoke:                   # --smoke: a quick check that the code runs, not a model
   epochs: 1
