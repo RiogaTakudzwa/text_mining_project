@@ -12,7 +12,8 @@ is committed, and which numbers a reader can recompute on which hardware.
 | Resource | Version |
 |---|---|
 | ParlaSent (`classla/ParlaSent`, Hugging Face) | commit `0587c2b` |
-| NLLB-200 distilled 600M (`facebook/nllb-200-distilled-600M`) | commit `f8d333a` |
+| MADLAD-400 3B (`google/madlad400-3b-mt`), main MT system | commit `fa184c6` |
+| NLLB-200 distilled 600M (`facebook/nllb-200-distilled-600M`), second MT system | commit `f8d333a` |
 | LaBSE (`sentence-transformers/LaBSE`) | commit `836121a` |
 | XLM-R base (`xlm-roberta-base`) | **[TO FILL]** |
 | LLM fidelity judge | Qwen3.8 27B via LM Studio (`qwen3.8-27b-gsq-rco`), temperature 0, prompt version `fidelity-v1` |
@@ -33,9 +34,10 @@ recomputed.
 | Artefact | Path | Why committed |
 |---|---|---|
 | Fold assignments | `data/folds/assignments.csv` | fixed evaluation protocol; regenerated and compared byte for byte on every run |
-| NLLB translations | `data/translations/nllb600m/{CZ,SL}.jsonl` | GPU stage |
-| Translation flags, judged sample | `data/translations/nllb600m/{qa,spotcheck}.csv` | fixed sample for the judge |
-| LLM fidelity judgments | `data/translations/nllb600m/judge/` | hours of GPU time; not exactly reproducible |
+| Translations | `data/translations/{madlad3b,nllb600m}/{CZ,SL}.jsonl` | GPU stages |
+| MT system comparison (D20) | `data/translations/mt_comparison/`, plus the 200-sentence translations in `data/translations/{nllb3.3b,gemma4-12b}/` | about 8 hours of judging |
+| Translation flags, judged sample | `data/translations/<system>/{qa,spotcheck}.csv` | fixed sample for the judge |
+| LLM fidelity judgments | `data/translations/<system>/judge/` | hours of GPU time; not exactly reproducible |
 | XLM-R predictions and out-of-fold embeddings | **[TO FILL]** | five GPU fine-tuning runs |
 | Metrics | `results/metrics/` **[TO FILL]** | the reported numbers |
 
@@ -46,7 +48,7 @@ The translations are derivative work of ParlaSent and are released under the sam
 | Profile | What it runs | Hardware | Runtime |
 |---|---|---|---|
 | `reproduce` (default) | Every stage except translation and XLM-R fine-tuning, which are read from the committed files. Recomputes the flags, LaBSE embeddings, sparse models, clustering and every reported metric. | CPU | **[TO FILL]** |
-| `full` | Every stage from scratch. | NVIDIA GPU | **[TO FILL]** (translation: about 3 min) |
+| `full` | Every stage from scratch. | NVIDIA GPU | **[TO FILL]** (translation: about 33 min for MADLAD, 3 min for NLLB-600M) |
 | `smoke` | Every stage on a small sample (50 sentences per subset and original split), written to separate folders. It only checks that the code runs end to end. | CPU | minutes |
 
 A reader with a CPU-only laptop can therefore recompute every number in the report from the committed GPU outputs, and a
@@ -57,7 +59,7 @@ running it.
 
 **Determinism checks.**
 
-- Rerunning translation on the same machine reproduced every translation exactly.
+- Rerunning translation on the same machine reproduced every translation exactly (NLLB-600M: a full rerun; MADLAD: the full run matched the 200-sentence comparison run, with different batches).
 - The fold builder reproduces the committed assignments byte for byte.
 - The failure flags are identical on CPU and GPU (LaBSE similarities differ by at most 0.001).
 - The LLM judge is not deterministic, so its stored answers are the record. Each answer is keyed on the prompt version,

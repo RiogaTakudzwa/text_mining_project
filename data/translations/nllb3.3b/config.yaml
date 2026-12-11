@@ -1,0 +1,15 @@
+system: nllb3.3b
+family: nllb
+model_id: facebook/nllb-200-3.3B
+model_revision: 1a07f7d195896b2114afcb79b7b57ab512e7b43e
+tgt_code: eng_Latn
+langs:
+  CZ: ces_Latn
+  SL: slv_Latn
+num_beams: 4
+max_new_tokens: 256
+max_source_tokens: 512
+batch_size: 8
+dtype: float32
+uids: data/translations/mt_comparison/comparison_sample.csv
+smoke_max_per_lang: 20

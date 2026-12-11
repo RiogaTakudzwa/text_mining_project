@@ -1,0 +1,14 @@
+system: gemma4-12b
+family: llm
+model_id: google/gemma-4-12b-qat
+base_url: http://localhost:1234/v1
+timeout_s: 600
+seed: 0
+tgt_code: en
+langs:
+  CZ: ces
+  SL: slv
+reasoning_effort: none
+max_new_tokens: 512
+uids: data/translations/mt_comparison/comparison_sample.csv
+smoke_max_per_lang: 20

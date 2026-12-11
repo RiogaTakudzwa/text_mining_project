@@ -35,6 +35,7 @@ local:
   base_url: http://localhost:1234/v1
   temperature: 0          # as repeatable as the server allows
   seed: 0
-  max_tokens: 20000       # reasoning models think before answering; load models with --context-length 24576
+  max_tokens: 36000       # reasoning models think before answering; load models with --context-length 40960
+                          # (20,000 was too few for 2 of 600 judgments in the D20 comparison)
   timeout_s: 600
   workers: 1              # one GPU: requests queue anyway

@@ -1,0 +1,15 @@
+system: madlad3b
+family: madlad
+model_id: google/madlad400-3b-mt
+model_revision: fa184c675da0b5c9e1c8694fccd4e12e2d422094
+src_prefix: '<2en> '
+tgt_code: en
+langs:
+  CZ: cs
+  SL: sl
+num_beams: 4
+max_new_tokens: 256
+max_source_tokens: 512
+batch_size: 4
+dtype: float32
+smoke_max_per_lang: 20
