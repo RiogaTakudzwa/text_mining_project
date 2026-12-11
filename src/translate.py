@@ -198,7 +198,7 @@ def main(config_path: str, smoke: bool = False) -> None:
         write_jsonl(rows, out)
         print(f"    wrote {out.relative_to(ROOT)}")
 
-    save_config(cfg, paths.translations_dir(cfg["system"]))
+    save_config(cfg, paths.translations_dir(cfg["system"]), name=cfg.get("config_name", "config.yaml"))
 
 
 if __name__ == "__main__":

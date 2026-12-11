@@ -1,0 +1,30 @@
+# src/classify_xlmr.py: XLM-R-base fine-tuning, one model per fold (DECISIONS D15, D21), translate-train condition (D22)
+name: xlmr-tt-madlad3b    # output names: results/predictions/<name>.csv, results/embeddings/<name>_oof/
+translate_train: madlad3b # CZ/SL train and dev rows are given as MADLAD's English translations (D22)
+model: FacebookAI/xlm-roberta-base
+revision: e73636d4f797dec63c3081bb6ed5c7b0bb3f2089   # pinned Hugging Face commit
+
+# Standard settings for fine-tuning XLM-R-base on sentence classification; not tuned on our data.
+# The dev split only picks the epoch.
+max_length: 128          # the longest sentence is 71 tokens, so nothing is truncated
+batch_size: 32
+lr: 2.0e-5
+weight_decay: 0.01
+warmup_ratio: 0.1
+max_grad_norm: 1.0
+epochs: 4                # the epoch with the best dev macro-F1 is kept
+per_lang_epochs: 20      # --lang models: one language is ~1/10 of the data; 4 epochs (~200 updates) left them undertrained (D22)
+bf16: true               # autocast on the GPU; weights and optimizer stay float32
+eval_batch_size: 128
+seed: 0                  # fold k uses seed + k
+
+variants:                # evaluated language -> variant name of its own text (WORKPLAN §3)
+  CZ: orig
+  SL: orig
+  EN: native
+translated_langs: [CZ, SL]
+mt_systems: [madlad3b, nllb600m]   # each adds mt-<system> predictions: the main system (D20) and the weaker one
+
+smoke:                   # --smoke: a quick check that the code runs, not a model
+  epochs: 1
+  max_steps_per_epoch: 3
