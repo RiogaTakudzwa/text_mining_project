@@ -23,7 +23,10 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 ## 2026-12-12 · Takudzwa
 
 **Done**
-- Merged #7, #9, #8 and #10 into `main`.
+- Merged #7, #9, #8, #10 and #11 (error analysis) into `main`.
+- **Report drafts** (branch `docs/report-xlmr`): [4.3 XLM-R](../report/sections/4.3_xlmr.md) and [6.1 RQ1, XLM-R results and error analysis](../report/sections/6.1_h1_xlmr_and_error_analysis.md). The 5.1–5.2 and Appendix B drafts now fill their XLM-R placeholders. 6.1 adds κ, McNemar and label-change matrices. Two new findings:
+  - Change rates are the same with MADLAD and NLLB-600M (about 18%), although NLLB-600M makes three times as many major errors. This is the test 3.3 set up, and it points away from translation errors as the cause.
+  - The pooled model pushes SL labels *away* from Neutral after translation, the opposite of H1.
 - **Error analysis of label changes** (branch `feat/error-analysis`, D23). The per-language XLM-R changes the label of 922 CZ/SL sentences after translation (about 18%). Qwen judged all of them overnight (921; one timed out). Notebook: `notebooks/error_analysis.ipynb`; figures `results/figures/ea_*.png`.
   - **Label changes are mostly not translation errors.** About 1 in 10 changed sentences has a major error, the same rate as sentences whose label didn't change. The changes sit on sentences the model was unsure about.
   - When a major error does change the label (SL), the label usually goes from right to wrong.
@@ -35,9 +38,12 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 **For you (Giorgio)**
 - `results/error_analysis/label_changes.csv` has every CZ/SL test sentence with both models' labels and confidences, if you want to compare the sparse model's changes against XLM-R's.
 - If the sparse model also shows a Czech drift towards Neutral, the same check applies: train it on the translations (O5) and see whether the drift goes away.
+- 6.1 is the XLM-R half of your Section 6. Its intervals and McNemar tests come from a scratch script (paired bootstrap, 2,000 resamples, seed 0; exact McNemar). `metrics_classification.py` should reproduce them; please check once it exists. Tables 6.1a–d are laid out so the sparse rows can be added.
+- 6.1.4 states verdicts on H1 and H2 from the XLM-R side. It can move to Section 7 (shared), and needs your sparse results before it is final.
 
 **Next**
-- Report: section 4.3 (XLM-R) and the H1 results and error analysis.
+- Report: 4.2 (dense representations), 5.4 (implementation details), Appendix A licences.
+- If time: a second seed on one fold, to measure how often labels change between two training runs on the same text (the noise floor for the 18% change rate).
 
 ## 2026-12-11 · Takudzwa
 

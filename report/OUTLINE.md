@@ -7,7 +7,9 @@ How to use this file: each section lists what it must contain, where the content
 
 **Drafts written so far** (in [sections/](sections/); each marks what is still **[TO FILL]**):
 - [3.3 Machine translation](sections/3.3_machine_translation.md)
+- [4.3 Classification models: XLM-R](sections/4.3_xlmr.md) (the sparse baseline part is still to write)
 - [5.1 Evaluation protocol and 5.2 Leakage prevention](sections/5.1-5.2_protocol_and_leakage.md)
+- [6.1 RQ1: XLM-R results and error analysis](sections/6.1_h1_xlmr_and_error_analysis.md) (sparse rows and the combined Tables 2–3 still to add)
 - [Appendix B: Reproducibility](sections/appendix_b_reproducibility.md)
 
 ---
@@ -69,6 +71,7 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 ### 4.2 Representations
 - TF-IDF (word + char n-grams), TF-IDF + truncated SVD, LaBSE, fine-tuned XLM-R (CLS vs. mean pooling).
 ### 4.3 Classification models (RQ1)
+**Draft (XLM-R part):** [sections/4.3_xlmr.md](sections/4.3_xlmr.md). Five training setups, pooled and per language (D21, D22).
 - Baseline: TF-IDF + LR per language (D05). Alternative: XLM-R-base fine-tuned on all ParlaSent subsets except the held-out folds. Optional: the translate-train condition (O5).
 - Hyperparameter search space and selection criterion (dev macro-F1).
 ### 4.4 Clustering (RQ2)
@@ -92,6 +95,7 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 
 ## 6. Results
 ### 6.1 RQ1: Does the sentiment label survive translation?
+**Draft (XLM-R part and error analysis):** [sections/6.1_h1_xlmr_and_error_analysis.md](sections/6.1_h1_xlmr_and_error_analysis.md) (D22, D23). Its closing H1/H2 paragraph can move to Section 7.
 - **Table 2:** macro-F1 [95% CI] × {sparse, XLM-R} × {CZ orig, CZ MT, SL orig, SL MT, EN native}.
 - **Table 3:** κ and McNemar p-values, original vs. MT.
 - **Figure 3:** label-change matrices (original → MT prediction), CZ and SL side by side. This is the direct test of H1 and H2.
