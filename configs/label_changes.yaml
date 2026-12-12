@@ -1,0 +1,7 @@
+# src/label_changes.py: sentences whose predicted label changes after translation (DECISIONS D19, D22, D23)
+mt_system: madlad3b          # the main MT system (D20)
+langs: [CZ, SL]
+models:                      # name -> prediction file stem; {lang} is cz or sl
+  perlang: xlmr-{lang}       # per-language XLM-R trained on originals: the main model (D22)
+  pooled: xlmr               # pooled XLM-R (D21), for comparison
+main_model: perlang          # its changes go to judge_scope.csv

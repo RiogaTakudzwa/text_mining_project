@@ -1,0 +1,8 @@
+mt_system: madlad3b
+langs:
+- CZ
+- SL
+models:
+  perlang: xlmr-{lang}
+  pooled: xlmr
+main_model: perlang

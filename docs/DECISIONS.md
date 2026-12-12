@@ -236,6 +236,19 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Relation to O5:** O5 asks the same question for the sparse model (Giorgio). The XLM-R result suggests the answer matters there too: a per-language TF-IDF model on translations would be the matching design.
 - **Report section:** 4.3 XLM-R, 6 Results (H1), 7 Discussion
 
+### D23: Error analysis of label changes: judged, and mostly not translation errors
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-12
+- **Decision:** a label change is the same model, the same sentence, a different text: the per-language XLM-R trained on originals (D22) labels the original and MADLAD's translation, and the two labels differ. `src/label_changes.py` (`configs/label_changes.yaml`) writes every CZ/SL test sentence with both models' labels and confidences to `results/error_analysis/label_changes.csv`, and the per-language model's 922 changes to `judge_scope.csv`. The D19 judge (Qwen3.8 27B, prompt fidelity-v1) judged them (`judge/qwen3.8-27b/fidelity_judge_scope.csv`, 921 of 922: SL-train-126431-1858 timed out twice). The baseline is the judged random sample (D18, D20) restricted to sentences whose label did not change (167). The analysis is `notebooks/error_analysis.ipynb`, figures `results/figures/ea_*.png`.
+- **Why the per-language model:** its changes come from the text alone. The pooled model's SL changes (818) are mostly the label-prior shift of D22, and the two models change largely different sentences (about 175 in common per language), so judging both would mostly measure classifier noise twice. The pooled changes stay in the table; they can be judged later from the same cache.
+- **Findings:**
+  - 17% (CZ) and 18% (SL) of sentences change label. Major translation errors are no more common among them than among unchanged sentences: CZ 10.0% [7.6, 13.1] vs 11.0% [5.9, 19.6]; SL 11.2% [8.7, 14.4] vs 10.6% [5.7, 18.9]. About 63% of changed sentences are judged faithful, 26% minor, 11% major.
+  - Changes sit where the model was unsure of the original: 39% (CZ) and 63% (SL) of sentences below 60% confidence change, 13% and 12% above 95%. On faithful translations neither label is reliably the right one (CZ: original right 40%, translation 46%; SL 49% and 44%).
+  - Major errors do cost accuracy when they change the label, on SL: the original's label is right 60%, the translation's 34% (53 sentences). Most are mistranslations and omissions.
+  - CZ changes drift towards Neutral, also on faithful translations (Negative→Neutral 121, Neutral→Negative 42). This is the classifier, not MADLAD: the model trained on MADLAD's English labels the CZ translations 54/32/15% Negative/Neutral/Positive, against gold 54/33/13%. A Czech-trained model reading English falls back to Neutral when it hesitates.
+  - Mixed and leaning labels (D14) don't change more often consistently; annotator disagreement does on CZ (25% vs 14%).
+- **Caveats:** one judge, which misses some errors (one sentence judged faithful turned "nesvéprávných", "legally incapacitated", into "not arbitrary", and the gloss repeats it); the unchanged baseline is small (±7 points); one MT system; one seed per fold.
+- **Report section:** 6 Results (H1 error analysis), 7 Discussion
+
 ---
 
 ## Open: decide before or during M0

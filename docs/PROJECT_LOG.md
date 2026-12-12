@@ -20,6 +20,25 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 ---
 
+## 2026-12-12 · Takudzwa
+
+**Done**
+- Merged #7, #9, #8 and #10 into `main`.
+- **Error analysis of label changes** (branch `feat/error-analysis`, D23). The per-language XLM-R changes the label of 922 CZ/SL sentences after translation (about 18%). Qwen judged all of them overnight (921; one timed out). Notebook: `notebooks/error_analysis.ipynb`; figures `results/figures/ea_*.png`.
+  - **Label changes are mostly not translation errors.** About 1 in 10 changed sentences has a major error, the same rate as sentences whose label didn't change. The changes sit on sentences the model was unsure about.
+  - When a major error does change the label (SL), the label usually goes from right to wrong.
+  - Czech drifts towards Neutral after translation, but a model trained on the translations doesn't: the drift is the Czech-trained model reading English, not MADLAD flattening sentiment.
+
+**Decided**
+- D23: label changes are defined on the per-language model and judged; the judged random sample is the baseline.
+
+**For you (Giorgio)**
+- `results/error_analysis/label_changes.csv` has every CZ/SL test sentence with both models' labels and confidences, if you want to compare the sparse model's changes against XLM-R's.
+- If the sparse model also shows a Czech drift towards Neutral, the same check applies: train it on the translations (O5) and see whether the drift goes away.
+
+**Next**
+- Report: section 4.3 (XLM-R) and the H1 results and error analysis.
+
 ## 2026-12-11 · Takudzwa
 
 **Done**
