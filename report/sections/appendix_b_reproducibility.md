@@ -15,7 +15,7 @@ is committed, and which numbers a reader can recompute on which hardware.
 | MADLAD-400 3B (`google/madlad400-3b-mt`), main MT system | commit `fa184c6` |
 | NLLB-200 distilled 600M (`facebook/nllb-200-distilled-600M`), second MT system | commit `f8d333a` |
 | LaBSE (`sentence-transformers/LaBSE`) | commit `836121a` |
-| XLM-R base (`xlm-roberta-base`) | **[TO FILL]** |
+| XLM-R base (`FacebookAI/xlm-roberta-base`) | commit `e73636d` |
 | LLM fidelity judge | Qwen3.8 27B via LM Studio (`qwen3.8-27b-gsq-rco`), temperature 0, prompt version `fidelity-v1` |
 
 **Setup.** `python3 setup_env.py` creates a virtual environment and installs the PyTorch build that matches the machine:
@@ -38,7 +38,10 @@ recomputed.
 | MT system comparison (D20) | `data/translations/mt_comparison/`, plus the 200-sentence translations in `data/translations/{nllb3.3b,gemma4-12b}/` | about 8 hours of judging |
 | Translation flags, judged sample | `data/translations/<system>/{qa,spotcheck}.csv` | fixed sample for the judge |
 | LLM fidelity judgments | `data/translations/<system>/judge/` | hours of GPU time; not exactly reproducible |
-| XLM-R predictions and out-of-fold embeddings | **[TO FILL]** | five GPU fine-tuning runs |
+| XLM-R predictions, training logs and configurations (seven runs, Section 4.3) | `results/predictions/xlmr*.{csv,yaml}` | GPU fine-tuning (10–17 min per run); not bit-for-bit repeatable |
+| XLM-R out-of-fold embeddings (pooled model on originals) | `results/embeddings/xlmr_oof/` | input to clustering Alternative B |
+| Label changes and their judgments (D23) | `results/error_analysis/`, `data/translations/madlad3b/judge/qwen3.8-27b/fidelity_judge_scope.csv` | about 12 hours of judging |
+| MADLAD translations of SK and BCS (training only) | `data/translations/madlad3b/{SK,BCS}.jsonl` | 55 min on the GPU |
 | Metrics | `results/metrics/` **[TO FILL]** | the reported numbers |
 
 The translations are derivative work of ParlaSent and are released under the same licence (CC BY-SA 4.0).
