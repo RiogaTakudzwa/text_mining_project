@@ -1,0 +1,9 @@
+# src/preprocess.py: tokenise + lemmatise once for the sparse models (WORKPLAN §2, component 4).
+# Lowercasing, stop-words and lemma-vs-form are applied later, per variant (configs/sparse.yaml).
+backend: stanza              # stanza (real runs) | simple (regex, no lemmas: quick tests only)
+batch_size: 64
+langs: [CZ, SL, EN]          # evaluated subsets (D15)
+include_addtest: false       # ParlaSent's additional EN test set is never evaluated; the per-language
+                             # EN model trains on the same amount of data as CZ and SL (Table 5.1)
+translated_langs: [CZ, SL]
+mt_systems: [madlad3b, nllb600m]   # main system first (D20)
