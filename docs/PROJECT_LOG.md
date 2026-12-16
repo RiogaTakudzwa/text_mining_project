@@ -56,7 +56,9 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 - H3 at k = 3 comes out opposite to the hypothesis; worth discussing together before 6.2 and Section 7.
 
-**Next:** report 4.4 and 6.2, UMAP figure.
+- **Report drafts** (branch `docs/report-clustering`): [4.4 Clustering](../report/sections/4.4_clustering.md) and [6.2 RQ2](../report/sections/6.2_rq2_clustering.md). New metric for 6.2.4: in the XLM-R space, pairs whose (pooled-model) label changes after translation are split far more often than pairs whose label stays (k = 3: CZ 46% vs 14%, SL 50% vs 25%), so in that space RQ2 largely restates RQ1 (`split_if_label_*` in `clustering_scores.csv`, config `label_change_link`).
+
+**Next:** UMAP figure for 6.2; then 4.1 and the sparse half of 4.3, 5.3.
 
 ## 2026-12-14 · Giorgio
 

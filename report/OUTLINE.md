@@ -10,6 +10,8 @@ How to use this file: each section lists what it must contain, where the content
 - [4.3 Classification models: XLM-R](sections/4.3_xlmr.md) (the sparse baseline part is still to write)
 - [5.1 Evaluation protocol and 5.2 Leakage prevention](sections/5.1-5.2_protocol_and_leakage.md)
 - [6.1 RQ1: XLM-R results and error analysis](sections/6.1_h1_xlmr_and_error_analysis.md) (sparse rows and the combined Tables 2–3 still to add)
+- [4.4 Clustering](sections/4.4_clustering.md)
+- [6.2 RQ2: clustering results](sections/6.2_rq2_clustering.md) (UMAP figure still to add)
 - [Appendix B: Reproducibility](sections/appendix_b_reproducibility.md)
 
 ---

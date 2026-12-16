@@ -29,6 +29,11 @@ Also, without any clustering (k-free check of H3, joint spaces in config `retrie
   pair_median_rank  median rank of the own translation among all translations (1 = nearest)
   These go to clustering_runs.csv / clustering_scores.csv with algo "retrieval", k = 0, seed = 0.
 
+Link with classification (config `label_change_link`, joint k-means fits of one space): of the pairs whose predicted
+label changes after translation (prediction file of the model that made the space), how many are split between
+clusters, against the pairs whose label stays the same:
+  split_if_label_changed, split_if_label_same, split_share_label_changed (share of split pairs whose label changed)
+
 Outputs
   clustering_runs.csv    one row per run: space, algo, lang, variant, fit, k, seed, metric, value
   clustering_scores.csv  summary over seeds: experiment (<space>_<algo>), lang, variant, fit, k, metric,
@@ -165,6 +170,24 @@ def main(config_path: str, smoke: bool = False) -> None:
                         add(lang, variant, fit, k, -1, "seed_stability",
                             np.mean([adjusted_rand_score(by_seed[a], by_seed[b]) for a, b in pairs]))
             print(f"  {space}_{algo}: {len(df)} assignments  ({time.perf_counter() - t0:.0f}s)", flush=True)
+
+    link = cfg.get("label_change_link")
+    if link and paths.clusters(link["space"], "kmeans").exists() and paths.predictions(link["predictions"]).exists():
+        c = pd.read_csv(paths.clusters(link["space"], "kmeans"))
+        pr = pd.read_csv(paths.predictions(link["predictions"])).set_index(["uid", "variant"])["pred"]
+        for (fit, lang, k, seed), g in c[c["fit"].str.startswith("joint:")].groupby(["fit", "lang", "k", "seed"]):
+            mt = fit.split(":", 1)[1]
+            o = g[g["variant"] != mt].set_index("uid")["cluster"]
+            t = g[g["variant"] == mt].set_index("uid")["cluster"].reindex(o.index)
+            own = g.loc[g["variant"] != mt, "variant"].iloc[0]
+            changed = np.array([pr.get((u, own)) != pr.get((u, mt)) for u in o.index])
+            split = (o != t).to_numpy()
+            base = {"space": link["space"], "algo": "kmeans", "lang": lang, "variant": mt, "fit": fit, "k": k,
+                    "seed": seed}
+            runs.append({**base, "metric": "split_if_label_changed", "value": float(split[changed].mean())})
+            runs.append({**base, "metric": "split_if_label_same", "value": float(split[~changed].mean())})
+            runs.append({**base, "metric": "split_share_label_changed", "value": float(changed[split].mean())})
+        print(f"  label-change link: {link['space']} clusters vs {link['predictions']} predictions", flush=True)
 
     for space in cfg.get("retrieval_spaces", []):
         for lang in ("CZ", "SL"):

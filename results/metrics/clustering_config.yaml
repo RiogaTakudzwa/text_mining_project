@@ -11,3 +11,6 @@ clustering:
   retrieval_spaces:
   - labse
   - xlmr_oof
+  label_change_link:
+    space: xlmr_oof
+    predictions: xlmr
