@@ -3,7 +3,7 @@ import re, sys
 from pathlib import Path
 root = Path(sys.argv[1]); out = Path(sys.argv[2])
 secs = ["3.3_machine_translation.md", "4.3_xlmr.md", "5.1-5.2_protocol_and_leakage.md",
-        "6.1_h1_xlmr_and_error_analysis.md", "appendix_b_reproducibility.md"]
+        "6.1_h1_xlmr_and_error_analysis.md", "appendix_a_resources.md", "appendix_b_reproducibility.md"]
 notes = {
  "4.3_xlmr.md": "*The sparse baseline (TF-IDF + logistic regression, D05) is the other half of this section and is not drafted yet.*",
  "6.1_h1_xlmr_and_error_analysis.md": "*The sparse-baseline rows and the combined Tables 2–3 of the outline are still to add (Giorgio). Intervals and McNemar tests come from `results/metrics/classification_*.csv` (paired bootstrap over test sentences, 2,000 resamples, seed 0; exact McNemar).*",
@@ -15,7 +15,7 @@ figs = {
 }
 about = """# About this draft
 
-Five sections of the report are drafted. This file puts them in report order for one review pass. The repository (`report/sections/`) is the source of truth: changes agreed in review go back into those files, and this file is rebuilt from them.
+Six sections of the report are drafted. This file puts them in report order for one review pass. The repository (`report/sections/`) is the source of truth: changes agreed in review go back into those files, and this file is rebuilt from them.
 
 Marked **[TO FILL]**: content that waits on other parts of the work. Marked Figure **[n]**: figure numbers, to set once the report's figure list is final. Table numbers follow the section (Table 6.1a, …).
 
@@ -25,9 +25,10 @@ Marked **[TO FILL]**: content that waits on other parts of the work. Marked Figu
 | 4.3 Classification models: XLM-R | Takudzwa | D04, D06, D15, D21, D22 | the sparse baseline half (Giorgio); published XLM-R-ParlaSent numbers |
 | 5.1–5.2 Protocol and leakage | Takudzwa | D03, D05, D06, D15, D25 | 5.2 point 4 to update for D27 (clustering within each fold) |
 | 6.1 RQ1: XLM-R results and error analysis | Takudzwa | D22, D23 | sparse rows (Giorgio); 6.1.4 may move to Section 7; published XLM-R-ParlaSent numbers |
+| Appendix A Resources and licences | Takudzwa | D12, D19, D20, D24, O7 | how to state AI assistance; a licence for our code |
 | Appendix B Reproducibility | Takudzwa | D10, D12, D15, D16, D18, D21 | exact library versions; metrics files; runtimes per profile |
 
-Not drafted yet: 1 Introduction, 2 Related work, 3.1–3.2 and 3.4 Data (Giorgio), 4.1 Preprocessing and 4.4 Clustering (Giorgio), 4.2 Representations (Takudzwa), 5.3 Metrics (Giorgio), 5.4 Implementation details (Takudzwa), 6.2 RQ2 clustering, 7 Discussion, 8 Limitations, 9 Conclusion, Appendix A.
+Not drafted yet: 1 Introduction, 2 Related work, 3.1–3.2 and 3.4 Data (Giorgio), 4.1 Preprocessing and 4.4 Clustering (Giorgio), 4.2 Representations (Takudzwa), 5.3 Metrics (Giorgio), 5.4 Implementation details (Takudzwa), 6.2 RQ2 clustering, 7 Discussion, 8 Limitations, 9 Conclusion.
 """
 parts = [about]
 for f in secs:

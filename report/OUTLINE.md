@@ -124,13 +124,9 @@ translation quality judged by an LLM, not by speakers of the languages (D18); fl
 ## References
 
 ## Appendix A: Resources and licences
-| Resource | Type | Licence | How we used it |
-|---|---|---|---|
-| ParlaSent | dataset | CC BY-SA 4.0 | training and evaluation |
-| xlm-roberta-base | model | _check_ | fine-tuned |
-| nllb-200-distilled-600M | model | _check (CC BY-NC 4.0?)_ | MT inference |
-| LaBSE | model | _check_ | embeddings |
-| Stanza / spaCy models | tools | _check_ | lemmatisation |
+**Draft:** [sections/appendix_a_resources.md](sections/appendix_a_resources.md). Data, pretrained models (licences checked
+on the model cards; NLLB-200 is CC BY-NC 4.0, Stanza's Czech and English pipelines are trained partly on CC BY-NC-SA
+treebanks), software, and what we redistribute. Open: how to state AI assistance; a licence for our code.
 
 ## Appendix B: Reproducibility
 **Draft:** [sections/appendix_b_reproducibility.md](sections/appendix_b_reproducibility.md). Waits on XLM-R, metrics and runtimes.
