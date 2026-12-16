@@ -69,7 +69,7 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 - Transformers get raw text (D04).
 - **Ablation:** which steps help or hurt the sparse baseline (table).
 ### 4.2 Representations
-- TF-IDF (word + char n-grams), TF-IDF + truncated SVD, LaBSE, fine-tuned XLM-R (CLS vs. mean pooling).
+**Draft:** [sections/4.2_representations.md](sections/4.2_representations.md) (D29). The three families of the brief: sparse (binary, TF, TF-IDF), static (aligned fastText, averaged), contextual (XLM-R, LaBSE); Table 4.2a.
 ### 4.3 Classification models (RQ1)
 **Draft (XLM-R part):** [sections/4.3_xlmr.md](sections/4.3_xlmr.md). Five training setups, pooled and per language (D21, D22).
 - Baseline: TF-IDF + LR per language (D05). Alternative: XLM-R-base fine-tuned on all ParlaSent subsets except the held-out folds. Optional: the translate-train condition (O5).
@@ -106,7 +106,9 @@ used. Open: Giorgio's machine, his use of AI tools, the clustering runtime after
 - **Table 4:** co-assignment, ARI and NMI per space (TF-IDF/SVD, LaBSE, XLM-R), k = 3.
 - **Figure 4:** UMAP of the joint space, original–translation pairs linked, coloured by language and label.
 - **Figure 5:** robustness over k and seeds.
-### 6.3 Optional extras
+### 6.3 Representations compared
+**Draft:** [sections/6.3_representations.md](sections/6.3_representations.md) (D29). Binary vs TF vs TF-IDF (Table 6.3a); averaged static vectors, plain and centred (Table 6.3b); translate-train across five representations.
+### 6.4 Optional extras
 - Other MT systems; ParlaMint unlabelled data.
 
 ## 7. Discussion

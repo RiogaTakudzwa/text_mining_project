@@ -1,6 +1,6 @@
 # Appendix A: Resources and licences
 
-> Draft, 2026-12-16 (Takudzwa). Sources: DECISIONS D02, D12, D18–D20, D24, O7; `configs/`; `requirements.txt`;
+> Draft, 2026-12-16 (Takudzwa). Sources: DECISIONS D02, D12, D18–D20, D24, D28, D29, O7; `configs/`; `requirements.txt`;
 > `data/translations/LICENSE`. Licences checked on 2026-12-16 against the Hugging Face model and dataset cards, the
 > installed package metadata, the Stanza documentation and the Universal Dependencies treebank READMEs.
 
@@ -24,6 +24,7 @@ locally in LM Studio, named by their LM Studio key.*
 |---|---|---|---|
 | XLM-RoBERTa base | `FacebookAI/xlm-roberta-base` @ `e73636d` | MIT | fine-tuned sentiment classifier (Section 4.3); its out-of-fold vectors as a clustering space |
 | LaBSE | `sentence-transformers/LaBSE` @ `836121a` | Apache 2.0 | sentence embeddings for clustering; source–translation similarity check (Section 3.3) |
+| fastText aligned word vectors, Czech, Slovenian, English (Bojanowski et al., 2017; Joulin et al., 2018) | `dl.fbaipublicfiles.com/fasttext/vectors-aligned/`, `wiki.{cs,sl,en}.align.vec` | CC BY-SA 3.0 | averaged static sentence vectors for the representation comparison (D29); only the words of our corpus are kept, not redistributed |
 | MADLAD-400 3B MT | `google/madlad400-3b-mt` @ `fa184c6` | Apache 2.0 | main MT system: every Czech, Slovenian, Slovak and BCS sentence (D20, D22) |
 | NLLB-200 distilled 600M | `facebook/nllb-200-distilled-600M` @ `f8d333a` | **CC BY-NC 4.0** | second, weaker MT system: every Czech and Slovenian sentence (D12, D20) |
 | NLLB-200 3.3B | `facebook/nllb-200-3.3B` @ `1a07f7d` | **CC BY-NC 4.0** | MT comparison only, 200 sentences (D20) |
@@ -51,7 +52,7 @@ the pretrained pipelines. They are trained on Universal Dependencies treebanks, 
 We only run these pipelines; their output (tokens and lemmas) is cached locally and not redistributed.
 
 **Not used.** The released XLM-R-ParlaSent model was never run, because it was trained on sentences in our test folds
-(D21); its published results are quoted as context only (Section 4.3).
+(D21). Instead, Section 4.3 reruns the paper's XLM-R-base setup with our code and compares with its published results (D28).
 
 ## A.3 Software and services
 

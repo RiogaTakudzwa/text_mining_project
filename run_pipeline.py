@@ -53,6 +53,11 @@ STAGES = [
     Stage("check_translations", "configs/check_translations.yaml", "neural"),
     Stage("preprocess", "configs/preprocess.yaml", "classical"),
     Stage("classify_sparse", "configs/sparse.yaml", "classical"),
+    Stage("sparse_weighting", "configs/sparse_weighting.yaml", "neural"),   # binary BoW / TF / TF-IDF (D29)
+    # static word vectors (D29): heavy because of the 7.7 GB download, not the GPU
+    Stage("static_vectors", "configs/static.yaml", "neural", heavy=True),
+    Stage("classify_static", "configs/static.yaml", "neural", heavy=True,
+          committed_outputs=("results/predictions/static_aligned.csv", "results/metrics/static_aligned.csv")),
     Stage("classify_xlmr", "configs/xlmr.yaml", "neural", heavy=True,
           committed_outputs=("results/predictions/xlmr.csv", "results/embeddings/xlmr_oof/*.npz")),
     # D22: per-language models (the H1 headline), then the pooled translate-train variants
