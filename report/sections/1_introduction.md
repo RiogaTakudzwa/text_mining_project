@@ -50,9 +50,10 @@ and static word embeddings, so that every family of representation is covered.
    better translation keeps sentiment better. Rerunning the ParlaSent paper's own XLM-R-base setup reproduces its
    published results, which validates the pipeline (D28).
 2. **H1 is not supported as a loss of sentiment.** Reading the translation instead of the original costs a
-   per-language classifier no measurable accuracy, and a classifier trained and tested on translations does better
-   than one trained and tested on originals. 17–18% of sentences change label, but nine in ten of those translations
-   are judged faithful. The changes concentrate on sentences the model was already unsure about, and the weaker MT
+   per-language classifier no measurable accuracy, in each of two training runs, and a classifier trained and tested
+   on translations does at least as well as one trained and tested on originals. 17–18% of sentences change label,
+   but nine in ten of those translations are judged faithful, and retraining with another seed changes almost as many
+   labels (14–17%) on the same text. The changes concentrate on sentences the model was already unsure about, and the weaker MT
    system changes as many labels as the stronger one. The Czech shift towards Neutral that H2 predicted does appear,
    without costing accuracy. These results hold across five representations (Section 6.3).
 3. **H3 is supported, and it ties RQ2 back to RQ1.** In LaBSE, an original's nearest translation is its own for

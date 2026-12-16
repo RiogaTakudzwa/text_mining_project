@@ -32,11 +32,12 @@ pooled models confound translation with label priors (Section 4.3), and why we m
 how hard English parliamentary sentiment is, but they are not a parallel reference for the Czech or Slovenian
 sentences, and their label mix differs.
 
-**Training noise is not in the intervals.** Each fold is trained once, with one seed. The paired bootstrap resamples test
-sentences, not training runs. Dev macro-F1 varies by up to 0.13 between folds of one setup (Section 4.3), so differences
-of one or two points between setups are within training noise even when the bootstrap interval excludes zero. Part of
-the 17–18% label changes could also occur between two training runs on the same text. We have not measured this
-noise floor. **[TO FILL if the second-seed run is done: its change rate.]**
+**Training noise is not in the intervals.** The paired bootstrap resamples test sentences, not training runs. We
+measured training noise only for the per-language XLM-R models, with one second run (Section 6.1.2). It is large: the
+two runs give different labels to 14–17% of sentences on the same text, and their macro-F1 on Slovenian originals differs
+by 0.030, an interval that excludes zero. Differences of two or three points between setups, such as the Slovenian
+translate-train gain, are therefore within training noise even when the bootstrap interval excludes zero. The other
+setups (pooled, translate-train, sparse, static) were trained once, and two runs give only a rough idea of the spread.
 
 **Some design choices were made after seeing results.** The per-language XLM-R models (D22) were adopted after the
 pooled model's Slovenian result. Their training length was raised to 20 epochs after the first run undertrained (before

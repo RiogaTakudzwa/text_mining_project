@@ -301,6 +301,14 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Caveats:** centring was chosen after seeing the plain result. These are robustness checks on representation, not new tests of H1: XLM-R per-language (D22) remains the H1 measurement.
 - **Report section:** 4.2 Representations, 6.3 Representations compared
 
+### D30: A second training run of the per-language XLM-R models, to measure training noise
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-16 · **Classical track: FYI** (new stages, nothing of yours changes)
+- **Why:** every fold was trained once, so the bootstrap intervals cover the test sentences, not the training run. Without a second run we could not say how many of the 17–18% label changes after translation would also happen between two runs on the same text (8 Limitations, 6.1.3).
+- **Decision:** retrain the per-language models (D22) with seed 100 + fold instead of 0 + fold, everything else unchanged (`configs/xlmr_seed100.yaml`, stages `classify_xlmr_seed100_cz/_sl`, 10 min per language). `src/seed_noise.py` (`configs/seed_noise.yaml`, stage `seed_noise`) compares the runs: change rate and κ between runs on the same text, macro-F1 per run, the H1 comparisons repeated on the second run, the overlap between translation changes and run-to-run changes, and the two-run average.
+- **Result:** the two runs give different labels to 14.3% (Czech) and 16.9% (Slovenian) of sentences on the same original text; translation changes 17.4% and 18.2%. H1 holds on the second run (MADLAD − original: −0.007 for both languages, intervals span zero), and so does the Czech drift into Neutral (257 in, 125 out). Slovenian originals score 0.607 and 0.637 in the two runs (+0.030 [+0.005, +0.056]), so differences of 2–3 points between setups are within training noise; the Slovenian translate-train gain does not survive the second run (+0.017 [−0.012, +0.043]), the Czech one does (+0.022 [+0.001, +0.043]).
+- **Caveats:** two runs show that the noise is large, not its full distribution. Only the per-language models were retrained.
+- **Report section:** 6.1.2 (end), 6.1.3 caveats, 6.1.4, 7, 8 Limitations
+
 ---
 
 ## Open: decide before or during M0

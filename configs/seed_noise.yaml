@@ -1,0 +1,10 @@
+# src/seed_noise.py: training noise of the per-language XLM-R models (D22), measured with a second training run
+# (configs/xlmr_seed100.yaml) that differs from the first only in its seed. Owner: neural track.
+langs: [CZ, SL]
+runs:                          # run name -> prediction file stem; {lang} is cz or sl
+  seed0: xlmr-{lang}           # the committed per-language run (seed 0 + fold)
+  seed100: xlmr-seed100-{lang} # the second run (seed 100 + fold)
+original: orig
+mt_systems: [madlad3b, nllb600m]
+main_mt: madlad3b              # the main MT system (D20): the H1 comparisons use it
+bootstrap: {n_boot: 2000, seed: 0}
