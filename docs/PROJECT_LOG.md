@@ -41,9 +41,13 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
   | chance-corrected, MADLAD | 0.39 | 0.42 | 0.69 | 0.48 |
   | chance-corrected, NLLB-600M | 0.32 | 0.42 | 0.67 | 0.49 |
 
-  - **H3 is not supported at k = 3:** the sentiment-tuned XLM-R space keeps pairs together more often than LaBSE, not less. But LaBSE's k = 3 clusters have almost no structure (silhouette 0.02–0.03, NMI with gold ≈ 0.01), so a weak, arbitrary split can separate pairs; XLM-R's space is organised by the classifier (silhouette 0.27–0.35). k = 5–20 and seed stability are in `clustering_scores.csv`; to check before writing 6.2.
+  - **H3 is not supported at k = 3:** the sentiment-tuned XLM-R space keeps pairs together more often than LaBSE, not less. But LaBSE's k = 3 clusters have almost no structure (silhouette 0.02–0.03, NMI with gold ≈ 0.01), so a weak, arbitrary split can separate pairs; XLM-R's space is organised by the classifier (silhouette 0.27–0.35). Robustness over k below.
   - Only XLM-R clusters follow sentiment (NMI 0.11–0.16 on CZ/SL, 0.27 on EN), partly by design (PROJECT.md 3.3).
   - TF-IDF baseline: clusterings of originals and translations agree a little for CZ (ARI 0.17) and more for SL (0.35–0.40); NMI with gold ≤ 0.03.
+- **Robustness over k** (`results/figures/cl_coassign_by_k.png`): LaBSE's chance-corrected co-assignment rises with k (CZ 0.39 → 0.59 → 0.65 → 0.75, SL 0.42 → 0.45 → 0.66 → 0.72 at k = 3, 5, 10, 20), while XLM-R's stays flat (CZ ≈ 0.70, SL ≈ 0.50). LaBSE overtakes XLM-R at k = 10 (SL) and k = 20 (CZ). So **H3 holds once the clusters are fine enough to follow meaning**; at k = 3 LaBSE's split is close to arbitrary (silhouette ≈ 0.02 at every k, `cl_structure_by_k.png`). Worth checking together: are the pairs XLM-R separates the sentences whose label changes after translation (6.1)?
+- **k-free check, pair retrieval** (no clustering): is an original's nearest translation its own? XLM-R: 30% (CZ), 8% (SL), median rank 10 and 70. LaBSE: 99.8% (CZ) and 100% (SL), median rank 1: H3 in its clearest form, independent of k. Fine-tuning made XLM-R's space about sentiment, not about which sentence it is.
+- **Why k = 3 rather than a k read off the data:** no space has a k with clearly better separation (silhouette by k); the Ward dendrograms (`cl_dendrograms.png`) show a clear top split only for XLM-R (last merges 22.0, 17.6, 14.7); HDBSCAN is the data-driven check. k is the same across spaces so that co-assignment is comparable (D26).
+- **HDBSCAN on LaBSE (after UMAP):** 17–21 clusters with 50–58% noise for most sets, but 2 clusters for the SL originals and NLLB translations; NMI with gold ≤ 0.04. Unstable: a qualitative check only, not a test of H3. Its silhouette now leaves noise out.
 - **HDBSCAN fix:** on raw LaBSE vectors it put every sentence in one group (the ARI 1.000 and NMI 0 of the first run were artefacts of that). Now UMAP to 10 dimensions first, and degenerate clusterings are flagged instead of scored (D26).
 
 **For you (Takudzwa)**
@@ -52,7 +56,7 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 - H3 at k = 3 comes out opposite to the hypothesis; worth discussing together before 6.2 and Section 7.
 
-**Next:** robustness over k and seeds, UMAP figure, report 4.4 and 6.2.
+**Next:** report 4.4 and 6.2, UMAP figure.
 
 ## 2026-12-14 · Giorgio
 

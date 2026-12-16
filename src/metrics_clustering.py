@@ -18,10 +18,16 @@ Metrics (PROJECT.md 3.3), for every space, algorithm, k and seed:
   coassign_kappa  (coassign - chance) / (1 - chance): 0 = chance, 1 = every pair together. Comparable across
                   spaces and k, unlike the raw share (fewer, bigger clusters keep more pairs together by chance).
   silhouette      cosine silhouette of the clustering in its own space (cluster separation; not about pairs).
+                  HDBSCAN: computed on the clustered points only (noise left out).
   n_clusters, noise_share  (HDBSCAN: k is chosen by the algorithm; noise points (-1) count as one extra cluster for
                   NMI and ARI.) A clustering with fewer than 2 real clusters is degenerate: it gets n_clusters and
                   noise_share but no NMI, ARI or silhouette (an ARI of 1 between two all-noise clusterings means nothing).
   seed_stability  mean ARI between the clusterings of every pair of seeds (k-means only).
+
+Also, without any clustering (k-free check of H3, joint spaces in config `retrieval_spaces`):
+  pair_top1       share of originals whose nearest translation (cosine) is their own translation
+  pair_median_rank  median rank of the own translation among all translations (1 = nearest)
+  These go to clustering_runs.csv / clustering_scores.csv with algo "retrieval", k = 0, seed = 0.
 
 Outputs
   clustering_runs.csv    one row per run: space, algo, lang, variant, fit, k, seed, metric, value
@@ -110,12 +116,13 @@ def main(config_path: str, smoke: bool = False) -> None:
                               "(degenerate); no NMI, ARI or silhouette")
                         continue
                     add(lang, variant, fit, k, seed, "nmi_gold", normalized_mutual_info_score(d["gold"], d["cluster"]))
-                    if cfg.get("silhouette") and fit == "separate" and d["cluster"].nunique() > 1:
+                    if cfg.get("silhouette") and fit == "separate":
                         e = emb(lang, variant)
-                        if e is not None:
-                            X = np.stack([e[u] for u in d["uid"]])
+                        dc = d[d["cluster"] >= 0]  # HDBSCAN noise has no cluster to be cohesive with
+                        if e is not None and dc["cluster"].nunique() > 1:
+                            X = np.stack([e[u] for u in dc["uid"]])
                             add(lang, variant, fit, k, seed, "silhouette",
-                                silhouette_score(X, d["cluster"], metric="cosine"))
+                                silhouette_score(X, dc["cluster"], metric="cosine"))
                 if fit.startswith("joint:"):
                     mt = fit.split(":", 1)[1]
                     own = [v for v in parts if v != mt][0]
@@ -159,6 +166,25 @@ def main(config_path: str, smoke: bool = False) -> None:
                             np.mean([adjusted_rand_score(by_seed[a], by_seed[b]) for a, b in pairs]))
             print(f"  {space}_{algo}: {len(df)} assignments  ({time.perf_counter() - t0:.0f}s)", flush=True)
 
+    for space in cfg.get("retrieval_spaces", []):
+        for lang in ("CZ", "SL"):
+            orig = load_embeddings(paths, space, lang, "orig")
+            if orig is None:
+                continue
+            for mt in sorted(p.stem.split("_", 1)[1] for p in (paths.results / "embeddings" / space).glob(f"{lang}_mt-*.npz")):
+                trans = load_embeddings(paths, space, lang, mt)
+                uids = sorted(set(orig) & set(trans))
+                A = np.stack([orig[u] for u in uids])
+                B = np.stack([trans[u] for u in uids])
+                sim = A @ B.T  # cosine: rows are L2-normalised
+                rank = 1 + (sim > np.diag(sim)[:, None]).sum(1)  # rank of the own translation among all translations
+                base = {"space": space, "algo": "retrieval", "lang": lang, "variant": mt, "fit": "joint:" + mt,
+                        "k": 0, "seed": 0}
+                runs.append({**base, "metric": "pair_top1", "value": float(np.mean(rank == 1))})
+                runs.append({**base, "metric": "pair_median_rank", "value": float(np.median(rank))})
+                print(f"  {space} retrieval {lang} {mt}: own translation nearest for {np.mean(rank == 1):.1%}, "
+                      f"median rank {np.median(rank):.0f} of {len(uids)}", flush=True)
+
     if not runs:
         raise RuntimeError("no cluster files found: run the cluster stage first")
     runs = pd.DataFrame(runs)
@@ -181,8 +207,16 @@ def main(config_path: str, smoke: bool = False) -> None:
     show = summary[(summary["k"] == k) | (summary["experiment"].str.endswith("hdbscan"))]
     show = show[show["metric"].isin(["coassign", "coassign_chance", "coassign_kappa", "ari_orig_mt", "nmi_gold",
                                      "silhouette", "seed_stability", "n_clusters", "noise_share"])]
+    kappa = summary[summary["metric"] == "coassign_kappa"].pivot_table(
+        index=["experiment", "lang", "variant"], columns="k", values="value")
+    retrieval = summary[summary["experiment"].str.endswith("retrieval")]
     wide = show.pivot_table(index=["experiment", "lang", "variant", "fit"], columns="metric", values="value")
     print(f"\nk-means k = {k} (mean over seeds) and HDBSCAN\n" + wide.round(3).to_string())
+    if len(kappa):
+        print("\nchance-corrected co-assignment by k (H3)\n" + kappa.round(2).to_string())
+    if len(retrieval):
+        print("\npair retrieval (no clustering)\n" + retrieval.pivot_table(
+            index=["experiment", "lang", "variant"], columns="metric", values="value").round(3).to_string())
     print(f"\nmetrics_clustering: done in {time.perf_counter() - t0:.0f}s")
 
 

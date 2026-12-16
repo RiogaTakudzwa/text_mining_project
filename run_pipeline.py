@@ -70,6 +70,7 @@ STAGES = [
     Stage("cluster", "configs/cluster.yaml", "classical"),
     Stage("metrics_classification", "configs/metrics.yaml", "classical"),
     Stage("metrics_clustering", "configs/metrics.yaml", "classical"),
+    Stage("plot_clustering", "configs/metrics.yaml", "classical"),   # figures for 4.4 / 6.2 (D26)
 ]
 BY_NAME = {s.name: s for s in STAGES}
 

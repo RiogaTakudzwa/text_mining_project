@@ -8,3 +8,6 @@ clustering:
   - hdbscan
   main_k: 3
   silhouette: true
+  retrieval_spaces:
+  - labse
+  - xlmr_oof

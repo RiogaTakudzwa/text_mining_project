@@ -41,3 +41,4 @@ clustering:
   algos: [kmeans, hdbscan]
   main_k: 3                  # D07; the summary on screen shows this k
   silhouette: true           # cosine silhouette of every clustering (needs results/embeddings/<space>/)
+  retrieval_spaces: [labse, xlmr_oof]   # k-free H3 check: is the own translation the nearest one? (shared spaces only)
