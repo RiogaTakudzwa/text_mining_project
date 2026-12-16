@@ -20,6 +20,47 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 ---
 
+## 2026-12-14 · Giorgio
+
+**Done**
+- **Sparse baseline** (branch `feat/sparse-baseline`): `src/stats.py`, `src/preprocess.py`, `src/classify_sparse.py`, `configs/preprocess.yaml`, `configs/sparse.yaml`. Full run on CPU: preprocess 8 min (Stanza), classify_sparse 68 min. Predictions in `results/predictions/sparse_lr.csv` and `sparse_lr-tt-madlad3b.csv`, plus `_ablation.csv` (every preprocessing variant) and `_selection.csv` (dev scores of every combination tried).
+- Out-of-fold macro-F1 (quick check printed by classify_sparse; reported numbers and tests will come from `metrics_classification.py`):
+
+  | | original (own-language model) | EN model on MADLAD / NLLB | translate-train on MADLAD / NLLB |
+  |---|---|---|---|
+  | CZ | 0.456 | 0.458 / 0.451 | 0.509 / 0.506 |
+  | SL | 0.524 | 0.397 / 0.393 | 0.531 / 0.530 |
+  | EN native | 0.544 | | |
+
+  - With translate-train (same sentences and labels, only the language changes) translation costs nothing measurable: SL 0.524 vs 0.531, CZ even higher (0.456 vs 0.509).
+  - The large SL drop with the EN model (0.524 → 0.397) is therefore the UK-parliament model, not the translation (D05), like the label-prior shift of the pooled XLM-R in D22.
+  - The sparse models are well below XLM-R, as a baseline should be.
+- Stanza has no Slovenian multi-word-token model: preprocess logs `ERROR: Cannot load model ... sl/mwt` and falls back to tokenize + pos + lemma. Harmless.
+
+**Decided**
+- D24: Stanza runs once; four preprocessing variants chosen per fold on dev; negation words never removed with the stop-words.
+- D25: sparse setups; EN model without the additional EN test set; translate-train included (resolves O5).
+
+**For you (Takudzwa)**
+- Please review the PR. The leakage point in report 5.2 (3): TF-IDF vocabulary and IDF are fitted on each fold's training rows only (`run_setup` in classify_sparse.py).
+- The translate-train result answers your Czech-drift question from 12-12 for the sparse side; the label-change comparison with XLM-R comes with the metrics.
+
+**Done (afternoon)**
+- **`src/metrics_classification.py`** + `configs/metrics.yaml` (branch `feat/metrics`). Reads every prediction file and writes `results/metrics/classification_{scores,pairs,change_matrix,ablation}.csv` (tidy rows, WORKPLAN §3). Pairs: within each file every CZ/SL variant against the originals, plus the cross-file comparisons in the config (translate-train, MT system, baseline vs XLM-R). Paired bootstrap 2,000 resamples, seed 0; exact McNemar.
+- **It reproduces the 6.1 draft:** every macro-F1, κ, change rate, discordant pair, McNemar p and Table 6.1d count is identical. Bootstrap interval ends differ by at most 0.002 (different random draws), e.g. CZ MADLAD − original +0.011 [−0.009, +0.030] here vs [−0.008, +0.029] in the draft.
+- **Sparse results** (`classification_pairs.csv`):
+  - Translate-train vs originals: CZ +0.052 [+0.029, +0.075], SL +0.008 [−0.020, +0.035]. No measurable loss from translation, the same picture as XLM-R.
+  - EN model on the translations: CZ +0.001 [−0.027, +0.028], SL −0.127 [−0.157, −0.096]. The EN model labels only 21% of SL translations Neutral (gold 63%, translate-train 54%): the label-prior shift of D22 again, not translation.
+  - XLM-R minus TF-IDF on the same text: CZ +0.236, SL +0.083, EN native +0.234, all intervals well above 0. The SL gap is much smaller.
+  - The sparse comparison shows no Czech drift towards Neutral (the EN model goes the other way; translate-train keeps 33%).
+- **Ablation** (`classification_ablation.csv`, report 4.1): removing stop-words lowers macro-F1 in almost every case (SL originals 0.525 → 0.486); lemmas vs word forms make little difference. Choosing the variant per fold on a dev set of about 200 sentences is noisy: CZ originals score 0.456 with dev selection, while the fixed `forms` variant gets 0.478.
+
+**For you (Takudzwa)**
+- 6.1 can cite `results/metrics/` instead of the scratch script; only the interval ends move (≤ 0.002).
+- Within `sparse_lr`, "changed" and κ compare two models (CZ/SL model vs EN model), so they are not the same-model test of Table 6.1c; I would report only F1 differences for the sparse side.
+
+**Next:** clustering (`embed_sparse.py`, `cluster.py`, `metrics_clustering.py`).
+
 ## 2026-12-12 · Takudzwa
 
 **Done**

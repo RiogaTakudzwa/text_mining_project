@@ -1,0 +1,31 @@
+# src/classify_sparse.py: TF-IDF (word + char n-grams) + logistic regression, one model per language (D05).
+model_name: sparse_lr        # results/predictions/sparse_lr.csv
+seed: 0
+langs: [CZ, SL, EN]
+mt_systems: [madlad3b, nllb600m]   # translations the EN model scores (main system first, D20)
+
+# O5: translate-train. Per language, a model trained on the MADLAD English of that language's training
+# rows, scoring the translations. Same sentences and labels as the CZ/SL model, so only the language
+# changes (no UK-parliament domain shift as with the EN model). Mirrors XLM-R's xlmr-tt-madlad3b-{cz,sl}.
+translate_train:
+  enabled: true
+  system: madlad3b
+  model_name: sparse_lr-tt-madlad3b   # results/predictions/sparse_lr-tt-madlad3b.csv
+
+# Preprocessing variants (report 4.1 ablation). Each is tried in every fold; the one with the best
+# dev macro-F1 gives that fold's predictions. Every variant's own predictions go to <model_name>_ablation.csv.
+keep_negations: true         # never drop negation words, even when removing stop-words (src/preprocess.py)
+variants:
+  forms:       {lowercase: true, lemmatize: false, remove_stopwords: false}
+  lemmas:      {lowercase: true, lemmatize: true,  remove_stopwords: false}
+  forms_stop:  {lowercase: true, lemmatize: false, remove_stopwords: true}
+  lemmas_stop: {lowercase: true, lemmatize: true,  remove_stopwords: true}
+
+features:                    # fitted on each fold's training rows only (leakage check 3, report 5.2)
+  word: {ngram_range: [1, 2], min_df: 2, sublinear_tf: true}
+  char: {analyzer: char_wb, ngram_range: [2, 5], min_df: 2, sublinear_tf: true, max_features: 200000}
+
+grid:                        # logistic regression, chosen on dev macro-F1
+  C: [0.1, 0.3, 1.0, 3.0, 10.0]
+  class_weight: [null, balanced]
+max_iter: 3000
