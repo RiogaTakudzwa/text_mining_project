@@ -54,6 +54,11 @@ STAGES = [
     Stage("data_stats", "configs/data.yaml", "classical"),   # Table 1 and lengths for report Section 3
     Stage("preprocess", "configs/preprocess.yaml", "classical"),
     Stage("classify_sparse", "configs/sparse.yaml", "classical"),
+    Stage("sparse_weighting", "configs/sparse_weighting.yaml", "neural"),   # binary BoW / TF / TF-IDF (D29)
+    # static word vectors (D29): heavy because of the 7.7 GB download, not the GPU
+    Stage("static_vectors", "configs/static.yaml", "neural", heavy=True),
+    Stage("classify_static", "configs/static.yaml", "neural", heavy=True,
+          committed_outputs=("results/predictions/static_aligned.csv", "results/metrics/static_aligned.csv")),
     Stage("classify_xlmr", "configs/xlmr.yaml", "neural", heavy=True,
           committed_outputs=("results/predictions/xlmr.csv", "results/embeddings/xlmr_oof/*.npz")),
     # D22: per-language models (the H1 headline), then the pooled translate-train variants
@@ -65,11 +70,14 @@ STAGES = [
           committed_outputs=("results/predictions/xlmr-tt-madlad3b.csv",)),
     Stage("classify_xlmr_tt_all", "configs/xlmr_tt_madlad3b_all.yaml", "neural", heavy=True, script="classify_xlmr",
           committed_outputs=("results/predictions/xlmr-tt-madlad3b-all.csv",)),
+    Stage("xlmr_published", "configs/xlmr_published.yaml", "neural", heavy=True,   # published-baseline comparison (D28)
+          committed_outputs=("results/metrics/xlmr_published.csv", "results/predictions/xlmr_published.csv")),
     Stage("label_changes", "configs/label_changes.yaml", "neural"),   # H1 error analysis input (D23)
     Stage("embed", "configs/embed.yaml", "neural"),
     Stage("embed_sparse", "configs/embed_sparse.yaml", "classical"),
     Stage("cluster", "configs/cluster.yaml", "classical"),
     Stage("metrics_classification", "configs/metrics.yaml", "classical"),
+    Stage("flag_sensitivity", "configs/metrics.yaml", "neural"),   # H1 without flagged translations (D16)
     Stage("metrics_clustering", "configs/metrics.yaml", "classical"),
     Stage("plot_clustering", "configs/metrics.yaml", "classical"),   # figures for 4.4 / 6.2 (D26)
 ]

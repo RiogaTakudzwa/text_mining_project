@@ -1,0 +1,14 @@
+# src/sparse_weighting.py: binary BoW vs term frequency vs TF-IDF, everything else as the sparse baseline (D29).
+base_config: configs/sparse.yaml   # setups, folds, preprocessing variants, n-grams and the C/class_weight grid
+name: sparse_weighting             # results/predictions/sparse_weighting.csv, results/metrics/sparse_weighting.csv
+
+# Each weighting overrides these TfidfVectorizer settings in both the word and the char vectorizer.
+# Vectors stay L2-normalised in all three (the vectorizer's default), so only the term weighting changes.
+weightings:
+  binary: {binary: true,  use_idf: false, sublinear_tf: false}   # 1 if the n-gram occurs, else 0
+  tf:     {binary: false, use_idf: false, sublinear_tf: false}   # raw counts
+  tfidf:  {}                                                     # as configs/sparse.yaml: (1 + log tf) x idf
+reference: tfidf                   # the others are compared to it, and it must reproduce sparse_lr*.csv
+
+n_jobs: -1                         # parallel (weighting, fold) jobs on every core; each fits on one thread
+bootstrap: {n_boot: 2000, alpha: 0.05, seed: 0}   # as configs/metrics.yaml

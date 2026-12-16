@@ -46,6 +46,14 @@ class Paths:
     def translations(self, system: str, lang: str) -> Path:
         return self.translations_dir(system) / f"{lang}.jsonl"
 
+    def translations_to_read(self, system: str, lang: str) -> Path:
+        """The translations a stage should read: in smoke mode, the committed ones when the smoke run made none
+        (smoke runs on CPU skip the translate stage)."""
+        path = self.translations(system, lang)
+        if self.smoke and not path.exists():
+            return Paths().translations(system, lang)
+        return path
+
     def predictions(self, model: str) -> Path:
         return self.results / "predictions" / f"{model}.csv"
 

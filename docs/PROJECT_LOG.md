@@ -20,6 +20,47 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 ---
 
+## 2026-12-16 · Takudzwa
+
+**Done**
+- Merged #17 (4.3/6.1 fixes: English Neutral share, 6.1 intervals now from `metrics_classification`), #18 (Figure 2, the fold diagram, `report/tools/fold_diagram.py`), #19 (Appendix A resources and licences; 5.4 implementation and tooling).
+- **Published-baseline check (D28)**, #20 (merged), branch `feat/xlmr-published`: `src/xlmr_published.py`, `configs/xlmr_published.yaml`, stage `xlmr_published` (heavy; `reproduce` reads the committed outputs). XLM-R-base as a regressor, as in the ParlaSent paper, 5 seeds, 25 min. It **replicates** the paper: BCS-addtest R² 0.489 ± 0.017 (published 0.500), EN-addtest 0.553 ± 0.008 (0.561). Written up as Table 4.3c and a paragraph in 6.1.1.
+- **Representation comparisons (D29)**, #21 (merged), covering the brief's "several techniques" gap:
+  - `src/sparse_weighting.py`: your D25 setups rerun with binary, TF and TF-IDF weighting (your `run_setup`, unchanged). The TF-IDF run reproduces `sparse_lr*.csv` on 100% of rows. Weighting barely matters (19 of 22 differences span zero). The Czech translate-train gain holds under all three; the Slovenian one doesn't (+0.040 / −0.018 / +0.008).
+  - `src/static_vectors.py` + `src/classify_static.py`: aligned fastText vectors (cs/sl/en in one space), averaged per sentence, + LR. Within-language CZ 0.554, SL 0.504, EN 0.636 (above TF-IDF on CZ and EN). A model trained on originals reading the translations needs per-language centring (added after seeing the plain result, which collapsed to 0.24). Centred: CZ −0.074, SL −0.021 (n.s.), 34–41% labels change, no shift to Neutral.
+  - Drafts: 4.2 Representations (new), 6.3 Representations compared (new), Appendix A row for the vectors, 5.4 runtimes.
+- **Report drafts**, #22 (merged): 1 Introduction, 2 Related work, 8 Limitations, a references list (every entry checked at source; ParlaSent is now cited as LREC-COLING 2024, not the 2023 arXiv). `src/flag_sensitivity.py` (stage `flag_sensitivity`) delivers the check 3.3 promised: without flagged translations, the H1 comparisons move by at most 0.002. `report/SLIDES_PLAN.md`: the slide plan, with sources and status (cut to 12 slides in #23, below).
+- **Slides**, #23 (merged): the talk is **12 minutes, strictly timed**, then Q&A. The plan is cut to 12 slides budgeted at 11:30 (30 s of slack), each with a time and a presenter, plus backup slides for Q&A. `report/tools/slide_figures.py` draws five slide charts from the committed metrics (`results/figures/slide_*.png`). Giorgio: slides 3, 10 and 11 are yours in the plan; slide 10 (RQ2) waits on the clustering rewrite. Takudzwa is building the PowerPoint from the plan and these charts. Slides 10 and 12 (H3) stay placeholders until 6.2 is rewritten.
+- **Label-change heatmap in 6.1** (#23): `results/figures/label_changes.png`, under Table 6.1d (Czech 260 changes into Neutral vs 93 out; Slovenian 215 vs 214). `report/draft.docx` rebuilt; its opening note now lists what is drafted and what is still open per section.
+- **Housekeeping:** all 13 merged branches deleted, locally and on GitHub, and the three extra worktrees removed. Left on GitHub: `main` and your four (`docs/report-clustering`, `feat/clustering`, `feat/metrics`, `feat/sparse-baseline`); delete those that are merged when you're ready.
+
+**Decided:** D28: published-baseline comparison with the paper's own setup (amends D21/O4). D29: representation comparisons (binary/TF/TF-IDF; averaged aligned fastText, plain and centred).
+
+**For you (Giorgio)**
+- The new published-baseline table is **Table 4.3c** (in my 4.3 file), so 6.1's table letters are unchanged and your 6.1f/6.1g still follow on.
+
+**Waiting on (Giorgio), before #16 can merge**
+1. **6.2 rewrite for per-fold clustering (D27).** 6.2 still carries its "out of date" banner. The new numbers are XLM-R co-assignment κ CZ 0.37 and SL 0.14 over k = 3..20, and LaBSE 0.92 (wide at k = 3).
+2. **HDBSCAN: a range over UMAP seeds**, instead of one run.
+3. **D27 wording:** it says "LaBSE to be rerun", but the committed LaBSE results are already per fold. Change it to say they are done, or say what still needs rerunning.
+4. **Merge conflict with main** since #20. `docs/DECISIONS.md` and `docs/PROJECT_LOG.md` both add blocks in the same place. Keep both: D26, D27, then D28, and log entries newest first. Merge `main` into `docs/report-clustering` to resolve it. Everything else merges cleanly.
+5. **#15 is contained in #16.** Merging #16 merges #15 too; close #15 then, or merge it first.
+
+**Please review (Giorgio):** D29 and Section 6.3 rerun your sparse setups with other weightings. If you'd rather present them differently (e.g. in 4.1's ablation table, or only TF-IDF vs binary), say so and I'll move them. 6.3 says your Slovenian translate-train result (6.1.5) is weighting-dependent; you may want a sentence on that in 6.1.5.
+
+**Waiting on (Giorgio), any time**
+- **Report:** extend the clustering items in 8 Limitations; add clustering references to `references.md`; cite ParlaSent as Mochtak et al. (2024) in your sections; check the slides plan's split of presenters.
+- **5.4 [TO FILL]:** your machine (Table 5.4a), your AI-tool use, and the clustering runtime after D27.
+- ~~"Several techniques" gap~~: done by Takudzwa (D29, above), pending your review.
+
+**Blocked on #16 (Takudzwa):** the D27 line in 5.2 point 4. (4.2 is drafted: it points to your 4.4 for the clustering spaces.)
+
+**Not yet assigned:** the README (lists neither MADLAD nor the LM Studio models) and `requirements.txt` (pins the unused statsmodels and seaborn, omits scipy); the self-contained Google Drive package, due at least 7 days before the written exam.
+
+**Next:** the PowerPoint deck and a timed rehearsal. After the 6.2 rewrite: 7 Discussion, 9 Conclusion, the Abstract, the RQ2 contribution in the Introduction, and slides 10 and 12. Then figure numbering, the README and `requirements.txt`.
+
+---
+
 ## 2026-12-16 · Giorgio
 
 **Done**
@@ -79,6 +120,8 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - Dendrograms now use fold 0 too (all folds would show XLM-R's fold islands as the top merges). XLM-R fold 0: last merges 15.8, 9.2, 6.3, then ~4.
 
 **Next:** together: introduction, discussion, limitations, conclusion, abstract; slides.
+
+---
 
 ## 2026-12-14 · Giorgio
 

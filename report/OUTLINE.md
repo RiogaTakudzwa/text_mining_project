@@ -44,12 +44,14 @@ How to use this file: each section lists what it must contain, where the content
 Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and the main conclusion on H1–H3.
 
 ## 1. Introduction
+**Draft:** [sections/1_introduction.md](sections/1_introduction.md). The RQ2 contribution waits on the 6.2 rewrite.
 - Motivation: MT as a preprocessing step in multilingual text mining (e.g. translating to English, then applying English tools), and why sentiment might not survive it.
 - RQ1 (classification) and RQ2 (clustering).
 - Hypotheses H1–H3, **stated before the results**.
 - Contributions (3 bullets) and roadmap.
 
 ## 2. Related work
+**Draft:** [sections/2_related_work.md](sections/2_related_work.md). References checked in [sections/references.md](sections/references.md).
 - ParlaSent and XLM-R-ParlaSent (Mochtak et al., 2023).
 - Sentiment preservation under MT and cross-lingual sentiment transfer (_to research_).
 - Multilingual sentence embeddings: LaBSE (Feng et al., 2022).
@@ -77,7 +79,7 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 - Transformers get raw text (D04).
 - **Ablation:** which steps help or hurt the sparse baseline (table).
 ### 4.2 Representations
-- TF-IDF (word + char n-grams), TF-IDF + truncated SVD, LaBSE, fine-tuned XLM-R (CLS vs. mean pooling).
+**Draft:** [sections/4.2_representations.md](sections/4.2_representations.md) (D29). The three families of the brief: sparse (binary, TF, TF-IDF), static (aligned fastText, averaged), contextual (XLM-R, LaBSE); Table 4.2a.
 ### 4.3 Classification models (RQ1)
 **Draft (XLM-R part):** [sections/4.3_xlmr.md](sections/4.3_xlmr.md). Five training setups, pooled and per language (D21, D22).
 - Baseline: TF-IDF + LR per language (D05). Alternative: XLM-R-base fine-tuned on all ParlaSent subsets except the held-out folds. Optional: the translate-train condition (O5).
@@ -98,8 +100,10 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 - Classification: macro-F1, Cohen's κ between original and MT predictions, label-change matrix, McNemar (paired correctness), bootstrap 95% CIs.
 - Clustering: pair co-assignment, ARI (original vs. MT clusterings), NMI vs. gold, silhouette, stability across seeds.
 - Why each metric fits its question (one sentence each).
-### 5.4 Implementation details
-- Hardware (RTX 5060 Ti 16 GB), library versions, seeds, runtimes.
+### 5.4 Implementation details and tooling
+**Draft:** [sections/5.4_implementation_and_tooling.md](sections/5.4_implementation_and_tooling.md). Both machines, where each
+model ran (MT, judge, XLM-R, LaBSE, Stanza) with settings and runtimes, seeds and determinism, and how AI assistance was
+used. Open: Giorgio's machine, his use of AI tools, the clustering runtime after D27.
 
 ## 6. Results
 ### 6.1 RQ1: Does the sentiment label survive translation?
@@ -112,7 +116,9 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 - **Table 4:** co-assignment, ARI and NMI per space (TF-IDF/SVD, LaBSE, XLM-R), k = 3.
 - **Figure 4:** UMAP of the joint space, original–translation pairs linked, coloured by language and label.
 - **Figure 5:** robustness over k and seeds.
-### 6.3 Optional extras
+### 6.3 Representations compared
+**Draft:** [sections/6.3_representations.md](sections/6.3_representations.md) (D29). Binary vs TF vs TF-IDF (Table 6.3a); averaged static vectors, plain and centred (Table 6.3b); translate-train across five representations.
+### 6.4 Optional extras
 - Other MT systems; ParlaMint unlabelled data.
 
 ## 7. Discussion
@@ -122,6 +128,7 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 - **Dataset biases:** class imbalance (only 181 SL positives), parliamentary register, annotator agreement as a ceiling on F1, and the different parliament behind the EN control.
 
 ## 8. Limitations
+**Draft:** [sections/8_limitations.md](sections/8_limitations.md). Clustering items to extend (Giorgio).
 Draw from PROJECT.md §6, plus anything we find during the work:
 no reference translations; one main MT system; sentence-level labels without speech context; noisy positive class in SL;
 annotator agreement differs between CZ and SL; EN control from a different parliament; circular clustering in Alternative B;
@@ -130,15 +137,12 @@ translation quality judged by an LLM, not by speakers of the languages (D18); fl
 ## 9. Conclusion and future work
 
 ## References
+**Draft:** [sections/references.md](sections/references.md), every entry checked at source; clustering references to add.
 
 ## Appendix A: Resources and licences
-| Resource | Type | Licence | How we used it |
-|---|---|---|---|
-| ParlaSent | dataset | CC BY-SA 4.0 | training and evaluation |
-| xlm-roberta-base | model | _check_ | fine-tuned |
-| nllb-200-distilled-600M | model | _check (CC BY-NC 4.0?)_ | MT inference |
-| LaBSE | model | _check_ | embeddings |
-| Stanza / spaCy models | tools | _check_ | lemmatisation |
+**Draft:** [sections/appendix_a_resources.md](sections/appendix_a_resources.md). Data, pretrained models (licences checked
+on the model cards; NLLB-200 is CC BY-NC 4.0, Stanza's Czech and English pipelines are trained partly on CC BY-NC-SA
+treebanks), software, and what we redistribute.
 
 ## Appendix B: Reproducibility
 **Draft:** [sections/appendix_b_reproducibility.md](sections/appendix_b_reproducibility.md). Waits on XLM-R, metrics and runtimes.

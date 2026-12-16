@@ -5,3 +5,9 @@ which is licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa
 As derivative work, these translations are released under the same licence, CC BY-SA 4.0.
 Changes: each source sentence (field src_text) was machine-translated into English (field mt_text)
 with the model named in model_id. No manual edits were made.
+
+Note on the NLLB-200 translations (folders nllb600m/ and nllb3.3b/): they were produced with
+facebook/nllb-200-distilled-600M and facebook/nllb-200-3.3B, which Meta releases under
+CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/). We made them for non-commercial
+research; please use them for non-commercial purposes only. The MADLAD-400 (madlad3b/) and
+Gemma 4 (gemma4-12b/) translations come from models released under Apache 2.0.
