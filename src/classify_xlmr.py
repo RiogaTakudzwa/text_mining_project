@@ -166,9 +166,9 @@ def main(config_path: str, smoke: bool = False, lang: str | None = None) -> None
     tt_langs = cfg.get("translate_train_langs", cfg["translated_langs"]) if tt else []
     if cfg.get("only_lang"):
         tt_langs = [la for la in tt_langs if la == cfg["only_lang"]]
-    mt = {(system, lang): pd.read_json(paths.translations(system, lang), lines=True).set_index("uid")["mt_text"]
+    mt = {(system, lang): pd.read_json(paths.translations_to_read(system, lang), lines=True).set_index("uid")["mt_text"]
           for system in cfg["mt_systems"] for lang in cfg["translated_langs"]}
-    mt |= {(tt, lang): pd.read_json(paths.translations(tt, lang), lines=True).set_index("uid")["mt_text"]
+    mt |= {(tt, lang): pd.read_json(paths.translations_to_read(tt, lang), lines=True).set_index("uid")["mt_text"]
            for lang in tt_langs if (tt, lang) not in mt}
     if tt:  # translate-train: train and dev rows of tt_langs read as their translation (D22)
         swap = folds["lang"].isin(tt_langs) & folds["role"].isin(["train", "dev"])

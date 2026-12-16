@@ -54,7 +54,7 @@ def main(config_path: str, smoke: bool = False) -> None:
         if lang not in cfg["translated_langs"]:
             continue
         for system in cfg["mt_systems"]:
-            mt = pd.read_json(paths.translations(system, lang), lines=True).set_index("uid")
+            mt = pd.read_json(paths.translations_to_read(system, lang), lines=True).set_index("uid")
             have = [u for u in uids if u in mt.index]
             if len(have) < len(uids) and not smoke:  # smoke runs translate only a few sentences per language
                 missing = sorted(set(uids) - set(have))
