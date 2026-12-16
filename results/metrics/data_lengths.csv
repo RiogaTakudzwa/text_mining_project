@@ -1,0 +1,8 @@
+lang,variant,n,median_words,mean_words,median_ratio_to_orig
+CZ,orig,2576,15.0,15.5,
+CZ,mt-madlad3b,2576,19.0,18.98,1.217
+CZ,mt-nllb600m,2576,18.0,18.12,1.167
+EN,native,2600,22.0,21.55,
+SL,orig,2600,18.0,18.14,
+SL,mt-madlad3b,2600,21.0,21.69,1.19
+SL,mt-nllb600m,2600,20.0,20.78,1.133

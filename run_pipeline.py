@@ -51,6 +51,7 @@ STAGES = [
     Stage("translate_sk_bcs", "configs/translate_madlad3b_sk_bcs.yaml", "neural", heavy=True, script="translate",
           committed_outputs=("data/translations/madlad3b/SK.jsonl", "data/translations/madlad3b/BCS.jsonl")),  # D22
     Stage("check_translations", "configs/check_translations.yaml", "neural"),
+    Stage("data_stats", "configs/data.yaml", "classical"),   # Table 1 and lengths for report Section 3
     Stage("preprocess", "configs/preprocess.yaml", "classical"),
     Stage("classify_sparse", "configs/sparse.yaml", "classical"),
     Stage("sparse_weighting", "configs/sparse_weighting.yaml", "neural"),   # binary BoW / TF / TF-IDF (D29)
@@ -78,6 +79,7 @@ STAGES = [
     Stage("metrics_classification", "configs/metrics.yaml", "classical"),
     Stage("flag_sensitivity", "configs/metrics.yaml", "neural"),   # H1 without flagged translations (D16)
     Stage("metrics_clustering", "configs/metrics.yaml", "classical"),
+    Stage("plot_clustering", "configs/metrics.yaml", "classical"),   # figures for 4.4 / 6.2 (D26)
 ]
 BY_NAME = {s.name: s for s in STAGES}
 

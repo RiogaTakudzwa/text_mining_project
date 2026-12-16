@@ -6,10 +6,18 @@ How to use this file: each section lists what it must contain, where the content
 `results/...` = metric files), and the figures and tables it needs. Fill sections in as the work progresses, then move them into the final report format.
 
 **Drafts written so far** (in [sections/](sections/); each marks what is still **[TO FILL]**):
+- [3.1 ParlaSent and 3.2 Subset selection](sections/3.1-3.2_data.md) (Table 1)
 - [3.3 Machine translation](sections/3.3_machine_translation.md)
-- [4.3 Classification models: XLM-R](sections/4.3_xlmr.md) (the sparse baseline part is still to write)
+- [3.4 Exploratory analysis](sections/3.4_exploratory_analysis.md) (uses the audit figures)
+- [4.3 Classification models: XLM-R](sections/4.3_xlmr.md)
 - [5.1 Evaluation protocol and 5.2 Leakage prevention](sections/5.1-5.2_protocol_and_leakage.md)
-- [6.1 RQ1: XLM-R results and error analysis](sections/6.1_h1_xlmr_and_error_analysis.md) (sparse rows and the combined Tables 2–3 still to add)
+- [6.1 RQ1: XLM-R results and error analysis](sections/6.1_h1_xlmr_and_error_analysis.md)
+- [6.1 RQ1, continued: sparse baseline and baseline vs XLM-R](sections/6.1_sparse_and_summary.md) (Table 2 of the outline = Table 6.1g)
+- [4.1 Preprocessing](sections/4.1_preprocessing.md) (with the ablation table)
+- [4.3 Classification models: the sparse baseline](sections/4.3_sparse_baseline.md)
+- [4.4 Clustering](sections/4.4_clustering.md)
+- [6.2 RQ2: clustering results](sections/6.2_rq2_clustering.md) (UMAP figure still to add)
+- [5.3 Metrics and statistical tests](sections/5.3_metrics.md)
 - [Appendix B: Reproducibility](sections/appendix_b_reproducibility.md)
 
 ---

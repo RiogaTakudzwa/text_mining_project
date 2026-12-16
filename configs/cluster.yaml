@@ -1,0 +1,24 @@
+# src/cluster.py: k-means (and HDBSCAN) over each representation space (PROJECT.md 3.3, D07, D09).
+spaces:                      # results/embeddings/<space>/<lang>_<variant>.npz; a missing space is skipped with a note
+  tfidf_svd: {joint: false}  # Baseline: one space per language and variant, so originals and translations can't share clusters
+  labse: {joint: true}       # Alternative A: one multilingual space, originals and translations together
+  xlmr_oof: {joint: true}    # Alternative B: fine-tuned (pooled, D21) XLM-R, out-of-fold <s> vectors
+originals: {CZ: orig, SL: orig, EN: native}
+translated_langs: [CZ, SL]
+mt_systems: [madlad3b, nllb600m]
+
+# k-means within each fold (D27): XLM-R's out-of-fold vectors come from five fold models with different geometries,
+# so clustering all sentences at once partly recovers the folds. Done in every space, to compare like with like.
+per_fold: true
+
+kmeans:
+  k: [3, 5, 10, 20]          # k = 3 is the main setting (D07)
+  seeds: [0, 1, 2, 3, 4]     # stability across seeds
+  n_init: 10
+hdbscan:                     # sklearn.cluster.HDBSCAN (D09), separate fits
+  spaces: [labse]
+  min_cluster_size: 25
+  min_samples: 5
+  # Density in 768 dimensions is too flat for HDBSCAN: on raw LaBSE it put every sentence in one group (2026-12-16
+  # run). It runs on a UMAP reduction instead (D26), the usual set-up for sentence embeddings.
+  umap: {n_components: 10, n_neighbors: 15, min_dist: 0.0, metric: cosine, seed: 0}

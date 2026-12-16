@@ -1,0 +1,17 @@
+clustering:
+  spaces:
+  - tfidf_svd
+  - labse
+  - xlmr_oof
+  algos:
+  - kmeans
+  - hdbscan
+  main_k: 3
+  silhouette: true
+  retrieval_spaces:
+  - labse
+  - xlmr_oof
+  retrieval_within_fold: true
+  label_change_link:
+    space: xlmr_oof
+    predictions: xlmr

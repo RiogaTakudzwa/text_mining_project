@@ -77,7 +77,7 @@ These formats let us work independently. **Change one only after agreeing with e
 | `data/translations/<system>/judge/<judge>/fidelity.csv` | judge_translations.py | One row per judged translation: `uid, lang, label, why, src_text, mt_text, verdict, error_types, n_errors, notes, gloss, problem, served_by`. `calibration.csv` holds the planted errors and controls; `judgments.jsonl` every raw answer (the cache). One folder per judge model; `judge/calibration_summary.csv` compares them. **Committed.** |
 | `results/predictions/<model>.csv` | classify_*.py | `uid, lang, variant, fold, pred, p_neg, p_neu, p_pos`. Out-of-fold only: each row comes from the run where that `uid` was in the test fold. |
 | `results/embeddings/<space>/<lang>_<variant>.npz` | embed.py, embed_sparse.py, classify_xlmr.py | arrays `uids` (N,) and `X` (N, d). Spaces: `labse`, `tfidf_svd`, `xlmr_oof`. Only `xlmr_oof` is committed (GPU-only); the others regenerate on CPU. |
-| `results/clusters/<space>_<algo>.csv` | cluster.py | `uid, lang, variant, k, seed, cluster` |
+| `results/clusters/<space>_<algo>.csv` | cluster.py | `uid, lang, variant, fit, fold, k, seed, cluster`. `fit` is `separate` or `joint:<mt variant>` (D26); `fold` is the fold clustered (D27), -1 for all sentences together. Not committed: regenerates on CPU in minutes. |
 | `results/metrics/<name>.csv` | metrics_*.py | Tidy rows: `experiment, lang, variant, metric, value, ci_low, ci_high`. Notebooks and the report read only these. |
 
 **Stage interface:** every module runs as `python -m src.<module> --config configs/<name>.yaml [--smoke]`, and it writes a copy of its config next to its outputs.
