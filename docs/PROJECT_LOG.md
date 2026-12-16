@@ -64,7 +64,12 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - 4.1: choosing the preprocessing variant on dev picked a worse variant than the fixed `forms` setting (CZ 0.456 vs 0.478): dev sets of ~207 sentences can't separate variants. Reported as is; worth a line in Limitations.
 - 5.3 says we report κ/McNemar/label-change matrices only for same-model pairs (XLM-R), and no multiplicity correction (effect sizes and repeated patterns instead). Check it fits how you wrote 6.1.
 
-**Next:** sparse rows for 6.1 (Tables 2–3 of the outline), data sections 3.1, 3.2, 3.4, UMAP figure for 6.2.
+- **Data and results drafts** (same branch): [3.1–3.2 Data](../report/sections/3.1-3.2_data.md) with Table 1, [3.4 Exploratory analysis](../report/sections/3.4_exploratory_analysis.md) (cites your `audit_*` figures), [6.1 continued: sparse baseline and baseline vs XLM-R](../report/sections/6.1_sparse_and_summary.md) (Table 2 of the outline as Table 6.1g). New `src/data_stats.py` (stage `data_stats`) writes `results/metrics/data_subsets.csv` (label mix, annotator agreement: κ 0.53 SL to 0.66 EN) and `data_lengths.csv` (translations 13–22% longer than their originals), so Section 3's numbers come from files too.
+
+**For you (Takudzwa), 6.1**
+- Table 3 of the outline (κ, McNemar) is XLM-R only, as 5.3 says; I didn't add sparse rows to it. Your 6.1 header still says the sparse rows are to add: they are in the new file.
+
+**Next:** UMAP figure for 6.2; then together: introduction, discussion, limitations, conclusion, abstract.
 
 ## 2026-12-14 · Giorgio
 
