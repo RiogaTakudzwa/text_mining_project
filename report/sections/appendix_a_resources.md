@@ -13,7 +13,7 @@ licence; the last part says what this project redistributes and under which term
 
 | Resource | Version | Licence | How we used it |
 |---|---|---|---|
-| ParlaSent (Mochtak, Rupnik & Ljubešić, 2023), `classla/ParlaSent` | Hugging Face revision `0587c2b` | CC BY-SA 4.0 | Czech, Slovenian and English subsets: training and evaluation. Slovak, BCS and the two additional test sets: training only (Section 5.1). |
+| ParlaSent (Mochtak, Rupnik & Ljubešić, 2024), `classla/ParlaSent` | Hugging Face revision `0587c2b` | CC BY-SA 4.0 | Czech, Slovenian and English subsets: training and evaluation. Slovak, BCS and the two additional test sets: training only (Section 5.1). |
 
 ## A.2 Pretrained models
 

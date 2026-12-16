@@ -36,12 +36,14 @@ How to use this file: each section lists what it must contain, where the content
 Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and the main conclusion on H1–H3.
 
 ## 1. Introduction
+**Draft:** [sections/1_introduction.md](sections/1_introduction.md). The RQ2 contribution waits on the 6.2 rewrite.
 - Motivation: MT as a preprocessing step in multilingual text mining (e.g. translating to English, then applying English tools), and why sentiment might not survive it.
 - RQ1 (classification) and RQ2 (clustering).
 - Hypotheses H1–H3, **stated before the results**.
 - Contributions (3 bullets) and roadmap.
 
 ## 2. Related work
+**Draft:** [sections/2_related_work.md](sections/2_related_work.md). References checked in [sections/references.md](sections/references.md).
 - ParlaSent and XLM-R-ParlaSent (Mochtak et al., 2023).
 - Sentiment preservation under MT and cross-lingual sentiment transfer (_to research_).
 - Multilingual sentence embeddings: LaBSE (Feng et al., 2022).
@@ -118,6 +120,7 @@ used. Open: Giorgio's machine, his use of AI tools, the clustering runtime after
 - **Dataset biases:** class imbalance (only 181 SL positives), parliamentary register, annotator agreement as a ceiling on F1, and the different parliament behind the EN control.
 
 ## 8. Limitations
+**Draft:** [sections/8_limitations.md](sections/8_limitations.md). Clustering items to extend (Giorgio).
 Draw from PROJECT.md §6, plus anything we find during the work:
 no reference translations; one main MT system; sentence-level labels without speech context; noisy positive class in SL;
 annotator agreement differs between CZ and SL; EN control from a different parliament; circular clustering in Alternative B;
@@ -126,6 +129,7 @@ translation quality judged by an LLM, not by speakers of the languages (D18); fl
 ## 9. Conclusion and future work
 
 ## References
+**Draft:** [sections/references.md](sections/references.md), every entry checked at source; clustering references to add.
 
 ## Appendix A: Resources and licences
 **Draft:** [sections/appendix_a_resources.md](sections/appendix_a_resources.md). Data, pretrained models (licences checked

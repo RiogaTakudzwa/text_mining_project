@@ -29,6 +29,7 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
   - `src/sparse_weighting.py`: your D25 setups rerun with binary, TF and TF-IDF weighting (your `run_setup`, unchanged). The TF-IDF run reproduces `sparse_lr*.csv` on 100% of rows. Weighting barely matters (19 of 22 differences span zero). The Czech translate-train gain holds under all three; the Slovenian one doesn't (+0.040 / −0.018 / +0.008).
   - `src/static_vectors.py` + `src/classify_static.py`: aligned fastText vectors (cs/sl/en in one space), averaged per sentence, + LR. Within-language CZ 0.554, SL 0.504, EN 0.636 (above TF-IDF on CZ and EN). A model trained on originals reading the translations needs per-language centring (added after seeing the plain result, which collapsed to 0.24). Centred: CZ −0.074, SL −0.021 (n.s.), 34–41% labels change, no shift to Neutral.
   - Drafts: 4.2 Representations (new), 6.3 Representations compared (new), Appendix A row for the vectors, 5.4 runtimes.
+- **Report drafts**, branch `docs/intro-related-limitations` (on top of #21): 1 Introduction, 2 Related work, 8 Limitations, a references list (every entry checked at source; ParlaSent is now cited as LREC-COLING 2024, not the 2023 arXiv). `src/flag_sensitivity.py` (stage `flag_sensitivity`) delivers the check 3.3 promised: without flagged translations, the H1 comparisons move by at most 0.002. `report/SLIDES_PLAN.md`: 17 main slides plus backups, with sources and status.
 
 **Decided:** D28: published-baseline comparison with the paper's own setup (amends D21/O4). D29: representation comparisons (binary/TF/TF-IDF; averaged aligned fastText, plain and centred).
 
@@ -45,6 +46,7 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 **Please review (Giorgio):** D29 and Section 6.3 rerun your sparse setups with other weightings. If you'd rather present them differently (e.g. in 4.1's ablation table, or only TF-IDF vs binary), say so and I'll move them. 6.3 says your Slovenian translate-train result (6.1.5) is weighting-dependent; you may want a sentence on that in 6.1.5.
 
 **Waiting on (Giorgio), any time**
+- **Report:** extend the clustering items in 8 Limitations; add clustering references to `references.md`; cite ParlaSent as Mochtak et al. (2024) in your sections; check the slides plan's split of presenters.
 - **5.4 [TO FILL]:** your machine (Table 5.4a), your AI-tool use, and the clustering runtime after D27.
 - ~~"Several techniques" gap~~: done by Takudzwa (D29, above), pending your review.
 
