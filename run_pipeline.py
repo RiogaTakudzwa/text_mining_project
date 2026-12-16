@@ -76,6 +76,7 @@ STAGES = [
     Stage("embed_sparse", "configs/embed_sparse.yaml", "classical"),
     Stage("cluster", "configs/cluster.yaml", "classical"),
     Stage("metrics_classification", "configs/metrics.yaml", "classical"),
+    Stage("flag_sensitivity", "configs/metrics.yaml", "neural"),   # H1 without flagged translations (D16)
     Stage("metrics_clustering", "configs/metrics.yaml", "classical"),
 ]
 BY_NAME = {s.name: s for s in STAGES}

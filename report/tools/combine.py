@@ -2,8 +2,9 @@
 import re, sys
 from pathlib import Path
 root = Path(sys.argv[1]); out = Path(sys.argv[2])
-secs = ["3.3_machine_translation.md", "4.2_representations.md", "4.3_xlmr.md", "5.1-5.2_protocol_and_leakage.md", "5.4_implementation_and_tooling.md",
-        "6.1_h1_xlmr_and_error_analysis.md", "6.3_representations.md", "appendix_a_resources.md", "appendix_b_reproducibility.md"]
+secs = ["1_introduction.md", "2_related_work.md", "3.3_machine_translation.md", "4.2_representations.md", "4.3_xlmr.md", "5.1-5.2_protocol_and_leakage.md", "5.4_implementation_and_tooling.md",
+        "6.1_h1_xlmr_and_error_analysis.md", "6.3_representations.md", "8_limitations.md", "references.md",
+        "appendix_a_resources.md", "appendix_b_reproducibility.md"]
 notes = {
  "4.3_xlmr.md": "*The sparse baseline (TF-IDF + logistic regression, D05) is the other half of this section and is not drafted yet.*",
  "6.1_h1_xlmr_and_error_analysis.md": "*The sparse-baseline rows and the combined Tables 2–3 of the outline are still to add (Giorgio). Intervals and McNemar tests come from `results/metrics/classification_*.csv` (paired bootstrap over test sentences, 2,000 resamples, seed 0; exact McNemar).*",

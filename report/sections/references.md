@@ -1,0 +1,60 @@
+# References
+
+> Draft, 2026-12-16 (Takudzwa). Every entry below was checked on 2026-12-16 against the ACL Anthology, the publisher's
+> page, arXiv or the authors' own copy. Pages are given only where that source showed them. Giorgio: add the clustering
+> references (k-means, HDBSCAN, UMAP, ARI/NMI) from 4.4 and 5.3 in the same style.
+
+Abercrombie, G., & Batista-Navarro, R. (2020). Sentiment and position-taking analysis of parliamentary debates: a
+systematic literature review. *Journal of Computational Social Science*, 3(1), 245–270.
+https://doi.org/10.1007/s42001-019-00060-w
+
+Araújo, M., Pereira, A. C. M., & Benevenuto, F. (2020). A comparative study of machine translation for multilingual
+sentence-level sentiment analysis. *Information Sciences*, 512, 1078–1102. https://doi.org/10.1016/j.ins.2019.10.031
+
+Artetxe, M., Labaka, G., & Agirre, E. (2020). Translation artifacts in cross-lingual transfer learning. In *Proceedings
+of EMNLP 2020*, 7674–7684. https://doi.org/10.18653/v1/2020.emnlp-main.618
+
+Artetxe, M., Goswami, V., Bhosale, S., Fan, A., & Zettlemoyer, L. (2023). Revisiting machine translation for
+cross-lingual classification. In *Proceedings of EMNLP 2023*, 6489–6499. https://doi.org/10.18653/v1/2023.emnlp-main.399
+
+Balahur, A., & Turchi, M. (2012). Multilingual sentiment analysis using machine translation? In *Proceedings of the 3rd
+Workshop on Computational Approaches to Subjectivity and Sentiment Analysis (WASSA)*, 52–60.
+https://aclanthology.org/W12-3709/
+
+Bojanowski, P., Grave, E., Joulin, A., & Mikolov, T. (2017). Enriching word vectors with subword information.
+*Transactions of the Association for Computational Linguistics*, 5, 135–146. https://doi.org/10.1162/tacl_a_00051
+
+Conneau, A., Khandelwal, K., Goyal, N., Chaudhary, V., Wenzek, G., Guzmán, F., Grave, E., Ott, M., Zettlemoyer, L., &
+Stoyanov, V. (2020). Unsupervised cross-lingual representation learning at scale. In *Proceedings of ACL 2020*,
+8440–8451. https://doi.org/10.18653/v1/2020.acl-main.747
+
+Conneau, A., Rinott, R., Lample, G., Williams, A., Bowman, S., Schwenk, H., & Stoyanov, V. (2018). XNLI: Evaluating
+cross-lingual sentence representations. In *Proceedings of EMNLP 2018*, 2475–2485. https://doi.org/10.18653/v1/D18-1269
+
+Feng, F., Yang, Y., Cer, D., Arivazhagan, N., & Wang, W. (2022). Language-agnostic BERT sentence embedding. In
+*Proceedings of ACL 2022*, 878–891. https://doi.org/10.18653/v1/2022.acl-long.62
+
+Joulin, A., Bojanowski, P., Mikolov, T., Jégou, H., & Grave, E. (2018). Loss in translation: Learning bilingual word
+mapping with a retrieval criterion. In *Proceedings of EMNLP 2018*. https://arxiv.org/abs/1804.07745
+
+Kathunia, A., Kaif, M., Arora, N., & Narotam, N. (2024). Sentiment analysis across languages: Evaluation before and after
+machine translation to English. arXiv:2405.02887.
+
+Kocmi, T., & Federmann, C. (2023). Large language models are state-of-the-art evaluators of translation quality. In
+*Proceedings of the 24th Annual Conference of the European Association for Machine Translation (EAMT)*, 193–203.
+https://aclanthology.org/2023.eamt-1.19/
+
+Kudugunta, S., Caswell, I., Zhang, B., Garcia, X., Xin, D., Kusupati, A., Stella, R., Bapna, A., & Firat, O. (2023). MADLAD-400: A multilingual and document-level large audited dataset. In *Advances in Neural
+Information Processing Systems 36 (Datasets and Benchmarks Track)*. https://arxiv.org/abs/2309.04662
+
+Libovický, J., Rosa, R., & Fraser, A. (2020). On the language neutrality of pre-trained multilingual representations.
+In *Findings of EMNLP 2020*, 1663–1674. https://doi.org/10.18653/v1/2020.findings-emnlp.150
+
+Mochtak, M., Rupnik, P., & Ljubešić, N. (2024). The ParlaSent multilingual training dataset for sentiment identification
+in parliamentary proceedings. In *Proceedings of LREC-COLING 2024*, 16024–16036. https://aclanthology.org/2024.lrec-main.1393/
+
+Mohammad, S. M., Salameh, M., & Kiritchenko, S. (2016). How translation alters sentiment. *Journal of Artificial
+Intelligence Research*, 55, 95–130. https://doi.org/10.1613/jair.4787
+
+NLLB Team, Costa-jussà, M. R., et al. (2022). No language left behind: Scaling human-centered machine translation.
+arXiv:2207.04672.
