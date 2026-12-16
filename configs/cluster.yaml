@@ -21,4 +21,5 @@ hdbscan:                     # sklearn.cluster.HDBSCAN (D09), separate fits
   min_samples: 5
   # Density in 768 dimensions is too flat for HDBSCAN: on raw LaBSE it put every sentence in one group (2026-12-16
   # run). It runs on a UMAP reduction instead (D26), the usual set-up for sentence embeddings.
-  umap: {n_components: 10, n_neighbors: 15, min_dist: 0.0, metric: cosine, seed: 0}
+  # The reduction depends on UMAP's seed, so HDBSCAN runs once per seed and is reported as a range (2026-12-16).
+  umap: {n_components: 10, n_neighbors: 15, min_dist: 0.0, metric: cosine, seeds: [0, 1, 2, 3, 4]}

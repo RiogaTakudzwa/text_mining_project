@@ -39,12 +39,12 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 **For you (Giorgio)**
 - The new published-baseline table is **Table 4.3c** (in my 4.3 file), so 6.1's table letters are unchanged and your 6.1f/6.1g still follow on.
 
-**Waiting on (Giorgio), before #16 can merge**
-1. **6.2 rewrite for per-fold clustering (D27).** 6.2 still carries its "out of date" banner. The new numbers are XLM-R co-assignment κ CZ 0.37 and SL 0.14 over k = 3..20, and LaBSE 0.92 (wide at k = 3).
-2. **HDBSCAN: a range over UMAP seeds**, instead of one run.
-3. **D27 wording:** it says "LaBSE to be rerun", but the committed LaBSE results are already per fold. Change it to say they are done, or say what still needs rerunning.
-4. **Merge conflict with main** since #20. `docs/DECISIONS.md` and `docs/PROJECT_LOG.md` both add blocks in the same place. Keep both: D26, D27, then D28, and log entries newest first. Merge `main` into `docs/report-clustering` to resolve it. Everything else merges cleanly.
-5. **#15 is contained in #16.** Merging #16 merges #15 too; close #15 then, or merge it first.
+**Merged #16 (and with it #15)**, after merging `main` into `docs/report-clustering` (conflicts only in this file and DECISIONS.md; both sides kept). Your branches are not deleted. Your 6.2 rewrite and the D27 wording were already done in #16 when I looked.
+
+**Done after #16 (Takudzwa), branch `docs/discussion-conclusion`**
+- **Drafts:** Abstract (`0_abstract.md`), 7 Discussion (`7_discussion.md`, with Table 7a: the three hypotheses), 9 Conclusion and future work (`9_conclusion.md`), the RQ2 contribution in the Introduction, and the D27 line in 5.2 point 4. Slides 10 and 12 in the plan are now ready.
+- **HDBSCAN over five UMAP seeds** (your item 2, done here so you don't have to): `configs/cluster.yaml` (`umap.seeds`), `src/cluster.py` (one HDBSCAN run per UMAP seed, column `seed`), `src/metrics_clustering.py` (HDBSCAN summarised under k = 0 with its range, plus the agreement between UMAP seeds as `seed_stability`). Result: 13–21 clusters with 37–63% noise for most sets, but some Slovenian sets collapse to 2–3 clusters (the MADLAD translations under every seed, NLLB under one; your CPU run collapsed the originals instead); ARI between UMAP seeds 0.32–0.63; NMI ≤ 0.04 throughout. It confirms your reading: a qualitative check, not a test of H3. **I edited your text for it:** the HDBSCAN paragraph of 6.2.5, one sentence each in 4.4 and 5.3, an amendment line in D26, and an HDBSCAN item in 8 Limitations. Please check them. Only the HDBSCAN rows of `clustering_{scores,runs}.csv` changed: the rerun reproduced your k-means and retrieval numbers (612 rows, largest difference 0.005, LaBSE embedded on my GPU), and your committed rows and figures are kept.
+- `report/draft.docx` now holds every section, yours included, in report order.
 
 **Please review (Giorgio):** D29 and Section 6.3 rerun your sparse setups with other weightings. If you'd rather present them differently (e.g. in 4.1's ablation table, or only TF-IDF vs binary), say so and I'll move them. 6.3 says your Slovenian translate-train result (6.1.5) is weighting-dependent; you may want a sentence on that in 6.1.5.
 
@@ -53,11 +53,11 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - **5.4 [TO FILL]:** your machine (Table 5.4a), your AI-tool use, and the clustering runtime after D27.
 - ~~"Several techniques" gap~~: done by Takudzwa (D29, above), pending your review.
 
-**Blocked on #16 (Takudzwa):** the D27 line in 5.2 point 4. (4.2 is drafted: it points to your 4.4 for the clustering spaces.)
-
 **Not yet assigned:** the README (lists neither MADLAD nor the LM Studio models) and `requirements.txt` (pins the unused statsmodels and seaborn, omits scipy); the self-contained Google Drive package, due at least 7 days before the written exam.
 
-**Next:** the PowerPoint deck and a timed rehearsal. After the 6.2 rewrite: 7 Discussion, 9 Conclusion, the Abstract, the RQ2 contribution in the Introduction, and slides 10 and 12. Then figure numbering, the README and `requirements.txt`.
+**Please read (Giorgio):** 7 Discussion and the Abstract use your 6.2 numbers. Check that 7.1 (H3) and 7.2 (clustering failure cases) say what you would say, and that the 6.2.5 [TO CHECK] still stands.
+
+**Next:** the PowerPoint deck and a timed rehearsal; figure numbering; the README and `requirements.txt`.
 
 ---
 

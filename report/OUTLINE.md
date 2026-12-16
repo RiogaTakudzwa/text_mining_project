@@ -16,7 +16,12 @@ How to use this file: each section lists what it must contain, where the content
 - [4.1 Preprocessing](sections/4.1_preprocessing.md) (with the ablation table)
 - [4.3 Classification models: the sparse baseline](sections/4.3_sparse_baseline.md)
 - [4.4 Clustering](sections/4.4_clustering.md)
-- [6.2 RQ2: clustering results](sections/6.2_rq2_clustering.md) (UMAP figure still to add)
+- [6.2 RQ2: clustering results](sections/6.2_rq2_clustering.md)
+- [Abstract](sections/0_abstract.md), [1 Introduction](sections/1_introduction.md), [2 Related work](sections/2_related_work.md)
+- [4.2 Representations](sections/4.2_representations.md), [6.3 Representations compared](sections/6.3_representations.md)
+- [7 Discussion](sections/7_discussion.md), [8 Limitations](sections/8_limitations.md), [9 Conclusion and future work](sections/9_conclusion.md)
+- [5.4 Implementation details and tooling](sections/5.4_implementation_and_tooling.md), [Appendix A](sections/appendix_a_resources.md), [References](sections/references.md)
+- The whole draft in one Word file: `report/draft.docx` (built by `report/tools/combine.py` and `convert.js`)
 - [5.3 Metrics and statistical tests](sections/5.3_metrics.md)
 - [Appendix B: Reproducibility](sections/appendix_b_reproducibility.md)
 
@@ -41,10 +46,11 @@ How to use this file: each section lists what it must contain, where the content
 ---
 
 ## Abstract (~150 words, written last)
+**Draft:** [sections/0_abstract.md](sections/0_abstract.md) (about 190 words).
 Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and the main conclusion on H1–H3.
 
 ## 1. Introduction
-**Draft:** [sections/1_introduction.md](sections/1_introduction.md). The RQ2 contribution waits on the 6.2 rewrite.
+**Draft:** [sections/1_introduction.md](sections/1_introduction.md).
 - Motivation: MT as a preprocessing step in multilingual text mining (e.g. translating to English, then applying English tools), and why sentiment might not survive it.
 - RQ1 (classification) and RQ2 (clustering).
 - Hypotheses H1–H3, **stated before the results**.
@@ -122,6 +128,7 @@ used. Open: Giorgio's machine, his use of AI tools, the clustering runtime after
 - Other MT systems; ParlaMint unlabelled data.
 
 ## 7. Discussion
+**Draft:** [sections/7_discussion.md](sections/7_discussion.md): hypotheses (Table 7a), failure cases, why the models differ, dataset biases, practice.
 - **H1–H3:** supported or not, with the evidence for each.
 - **Failure cases:** qualitative examples of label changes (irony, hedges, politeness formulas, negation), sampled from the label-change matrix.
 - **Reasons behind performance differences:** sparse vs. contextual; CZ vs. SL; why LaBSE vs. XLM-R behave differently.
@@ -135,6 +142,7 @@ annotator agreement differs between CZ and SL; EN control from a different parli
 translation quality judged by an LLM, not by speakers of the languages (D18); flagged translations kept (D16).
 
 ## 9. Conclusion and future work
+**Draft:** [sections/9_conclusion.md](sections/9_conclusion.md).
 
 ## References
 **Draft:** [sections/references.md](sections/references.md), every entry checked at source; clustering references to add.
