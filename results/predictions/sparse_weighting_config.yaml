@@ -1,0 +1,76 @@
+base_config: configs/sparse.yaml
+name: sparse_weighting
+weightings:
+  binary:
+    binary: true
+    use_idf: false
+    sublinear_tf: false
+  tf:
+    binary: false
+    use_idf: false
+    sublinear_tf: false
+  tfidf: {}
+reference: tfidf
+n_jobs: 15
+bootstrap:
+  n_boot: 2000
+  alpha: 0.05
+  seed: 0
+base:
+  model_name: sparse_lr
+  seed: 0
+  langs:
+  - CZ
+  - SL
+  - EN
+  mt_systems:
+  - madlad3b
+  - nllb600m
+  translate_train:
+    enabled: true
+    system: madlad3b
+    model_name: sparse_lr-tt-madlad3b
+  keep_negations: true
+  variants:
+    forms:
+      lowercase: true
+      lemmatize: false
+      remove_stopwords: false
+    lemmas:
+      lowercase: true
+      lemmatize: true
+      remove_stopwords: false
+    forms_stop:
+      lowercase: true
+      lemmatize: false
+      remove_stopwords: true
+    lemmas_stop:
+      lowercase: true
+      lemmatize: true
+      remove_stopwords: true
+  features:
+    word:
+      ngram_range:
+      - 1
+      - 2
+      min_df: 2
+      sublinear_tf: true
+    char:
+      analyzer: char_wb
+      ngram_range:
+      - 2
+      - 5
+      min_df: 2
+      sublinear_tf: true
+      max_features: 200000
+  grid:
+    C:
+    - 0.1
+    - 0.3
+    - 1.0
+    - 3.0
+    - 10.0
+    class_weight:
+    - null
+    - balanced
+  max_iter: 3000

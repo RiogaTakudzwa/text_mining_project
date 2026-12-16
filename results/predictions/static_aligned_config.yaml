@@ -1,0 +1,34 @@
+space: fasttext_aligned
+vectors:
+  cs: https://dl.fbaipublicfiles.com/fasttext/vectors-aligned/wiki.cs.align.vec
+  sl: https://dl.fbaipublicfiles.com/fasttext/vectors-aligned/wiki.sl.align.vec
+  en: https://dl.fbaipublicfiles.com/fasttext/vectors-aligned/wiki.en.align.vec
+vectors_dir: raw/fasttext_aligned
+mt_systems:
+- madlad3b
+- nllb600m
+langs:
+- CZ
+- SL
+translate_train_system: madlad3b
+centring:
+- none
+- per_text
+grid:
+  C:
+  - 0.01
+  - 0.03
+  - 0.1
+  - 0.3
+  - 1.0
+  - 3.0
+  class_weight:
+  - null
+  - balanced
+max_iter: 3000
+seed: 0
+model_name: static_aligned
+bootstrap:
+  n_boot: 2000
+  alpha: 0.05
+  seed: 0

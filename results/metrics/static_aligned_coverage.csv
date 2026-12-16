@@ -1,0 +1,8 @@
+lang,variant,tokens,with_vector,token_coverage
+CZ,mt-madlad3b,49324,48457,0.9824
+CZ,mt-nllb600m,48406,46128,0.9529
+CZ,orig,40072,38986,0.9729
+EN,native,56699,56092,0.9893
+SL,mt-madlad3b,56795,55964,0.9854
+SL,mt-nllb600m,55560,53621,0.9651
+SL,orig,47133,45656,0.9687

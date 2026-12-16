@@ -1,0 +1,23 @@
+# Static word embeddings (D29): aligned fastText vectors, averaged per sentence, + logistic regression.
+# src/static_vectors.py downloads the vectors and keeps only the words of our corpus; src/classify_static.py classifies.
+space: fasttext_aligned
+vectors:                            # Joulin et al. (2018): Wikipedia fastText vectors aligned into one space (CC BY-SA 3.0)
+  cs: https://dl.fbaipublicfiles.com/fasttext/vectors-aligned/wiki.cs.align.vec   # 1.4 GB
+  sl: https://dl.fbaipublicfiles.com/fasttext/vectors-aligned/wiki.sl.align.vec   # 0.6 GB
+  en: https://dl.fbaipublicfiles.com/fasttext/vectors-aligned/wiki.en.align.vec   # 5.7 GB
+vectors_dir: raw/fasttext_aligned   # under data/ (data/smoke/ in smoke mode); not committed: the static_vectors stage regenerates it
+
+# Tokens: the preprocessed cache, lowercased, punctuation dropped, no lemmas, no stop-word removal (as make_text).
+# The vectors are lowercased Wikipedia vectors, so lemmas would lose the word forms they were trained on.
+mt_systems: [madlad3b, nllb600m]
+langs: [CZ, SL]                     # per-language models, as XLM-R (D22); EN is the control
+translate_train_system: madlad3b
+centring: [none, per_text]       # per_text: subtract each text form's mean over the fold's training rows (D29)
+
+grid:                               # logistic regression on standardised features, chosen on dev macro-F1
+  C: [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]
+  class_weight: [null, balanced]
+max_iter: 3000
+seed: 0
+model_name: static_aligned          # results/predictions/static_aligned.csv, results/metrics/static_aligned.csv
+bootstrap: {n_boot: 2000, alpha: 0.05, seed: 0}

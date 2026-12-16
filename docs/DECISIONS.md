@@ -270,6 +270,16 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Caveats:** these models train on sentences that are in our test folds, so they never enter H1. Regression with mapped classes is not our classifier; the 3-class macro-F1 is only a bridge.
 - **Report section:** 4.3 Classification models, 6.1 Results
 
+### D29: Representation comparisons: binary BoW and term frequency next to TF-IDF; averaged static word vectors
+- **Status:** decided · **Owner:** Takudzwa (for both tracks; Giorgio to confirm or adjust) · **Date:** 2026-12-16 · **Classical track: please review** (it reruns your sparse setups)
+- **Why:** the brief lists binary BoW, term frequency and TF-IDF as sparse representations, and static embeddings (word2vec, GloVe, …) as a separate family, and grades "use of several techniques". We had TF-IDF and contextual models only.
+- **Decision, sparse:** `src/sparse_weighting.py` reruns the D25 setups, folds, preprocessing variants and C/class_weight grid (`run_setup` from classify_sparse) three times, changing only the vectorizer's weighting: binary (presence), tf (raw counts), tfidf (D25: (1 + log tf) × idf). All three stay L2-normalised. The TF-IDF run reproduces `sparse_lr.csv` and `sparse_lr-tt-madlad3b.csv` on 100% of rows (checked by the script). 4 min on 15 CPU threads.
+- **Decision, static:** aligned fastText Wikipedia vectors (Joulin et al., 2018; CC BY-SA 3.0), Czech, Slovenian and English in one space, filtered to our vocabulary (`src/static_vectors.py`; 7.7 GB streamed, nothing else kept). A sentence is the mean of its token vectors (lowercased forms, punctuation dropped). 95–99% of tokens have a vector. Logistic regression on standardised features, C and class_weight chosen on dev. Setups mirror the per-language XLM-R models (D22): a CZ/SL model on originals reads originals and both translations; a translate-train model on MADLAD English; EN native as the control (`src/classify_static.py`).
+- **Centring (added after seeing results):** with plain averaged vectors, a model trained on Czech labels 90% of the English translations Neutral (macro-F1 0.24). The mean Czech and mean English sentence vectors are nearly unrelated (cosine 0.11). Subtracting each text form's mean over the fold's training rows (no labels, no test rows; Libovický et al., 2020) raises the paired cosine of a sentence and its translation from 0.17 to 0.42 (random pairs 0.01). Both versions are reported. Centring cannot change within-language results, and doesn't.
+- **Result:** weighting barely matters: 19 of 22 differences from TF-IDF have intervals spanning zero. The translate-train gain holds for Czech under all three (+0.038 to +0.052) but not for Slovenian (+0.040, −0.018, +0.008). Static vectors: CZ 0.554, SL 0.504, EN 0.636. Same model, centred: CZ −0.074 [−0.098, −0.048] on MADLAD translations, SL −0.021 [−0.046, +0.004]. 34–41% of labels change, with no shift towards Neutral.
+- **Caveats:** centring was chosen after seeing the plain result. These are robustness checks on representation, not new tests of H1: XLM-R per-language (D22) remains the H1 measurement.
+- **Report section:** 4.2 Representations, 6.3 Representations compared
+
 ---
 
 ## Open: decide before or during M0

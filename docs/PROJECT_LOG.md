@@ -25,8 +25,12 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 **Done**
 - Merged #17 (4.3/6.1 fixes: English Neutral share, 6.1 intervals now from `metrics_classification`), #18 (Figure 2, the fold diagram, `report/tools/fold_diagram.py`), #19 (Appendix A resources and licences; 5.4 implementation and tooling).
 - **Published-baseline check (D28)**, #20 (merged), branch `feat/xlmr-published`: `src/xlmr_published.py`, `configs/xlmr_published.yaml`, stage `xlmr_published` (heavy; `reproduce` reads the committed outputs). XLM-R-base as a regressor, as in the ParlaSent paper, 5 seeds, 25 min. It **replicates** the paper: BCS-addtest R² 0.489 ± 0.017 (published 0.500), EN-addtest 0.553 ± 0.008 (0.561). Written up as Table 4.3c and a paragraph in 6.1.1.
+- **Representation comparisons (D29)**, branch `feat/representation-comparisons`, covering the brief's "several techniques" gap:
+  - `src/sparse_weighting.py`: your D25 setups rerun with binary, TF and TF-IDF weighting (your `run_setup`, unchanged). The TF-IDF run reproduces `sparse_lr*.csv` on 100% of rows. Weighting barely matters (19 of 22 differences span zero). The Czech translate-train gain holds under all three; the Slovenian one doesn't (+0.040 / −0.018 / +0.008).
+  - `src/static_vectors.py` + `src/classify_static.py`: aligned fastText vectors (cs/sl/en in one space), averaged per sentence, + LR. Within-language CZ 0.554, SL 0.504, EN 0.636 (above TF-IDF on CZ and EN). A model trained on originals reading the translations needs per-language centring (added after seeing the plain result, which collapsed to 0.24). Centred: CZ −0.074, SL −0.021 (n.s.), 34–41% labels change, no shift to Neutral.
+  - Drafts: 4.2 Representations (new), 6.3 Representations compared (new), Appendix A row for the vectors, 5.4 runtimes.
 
-**Decided:** D28: published-baseline comparison with the paper's own setup (amends D21/O4).
+**Decided:** D28: published-baseline comparison with the paper's own setup (amends D21/O4). D29: representation comparisons (binary/TF/TF-IDF; averaged aligned fastText, plain and centred).
 
 **For you (Giorgio)**
 - The new published-baseline table is **Table 4.3c** (in my 4.3 file), so 6.1's table letters are unchanged and your 6.1f/6.1g still follow on.
@@ -38,15 +42,17 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 4. **Merge conflict with main** since #20. `docs/DECISIONS.md` and `docs/PROJECT_LOG.md` both add blocks in the same place. Keep both: D26, D27, then D28, and log entries newest first. Merge `main` into `docs/report-clustering` to resolve it. Everything else merges cleanly.
 5. **#15 is contained in #16.** Merging #16 merges #15 too; close #15 then, or merge it first.
 
+**Please review (Giorgio):** D29 and Section 6.3 rerun your sparse setups with other weightings. If you'd rather present them differently (e.g. in 4.1's ablation table, or only TF-IDF vs binary), say so and I'll move them. 6.3 says your Slovenian translate-train result (6.1.5) is weighting-dependent; you may want a sentence on that in 6.1.5.
+
 **Waiting on (Giorgio), any time**
 - **5.4 [TO FILL]:** your machine (Table 5.4a), your AI-tool use, and the clustering runtime after D27.
-- **"Several techniques" gap in the course brief:** a binary/TF bag-of-words comparison next to TF-IDF, and static embeddings (e.g. averaged fastText) next to LaBSE/XLM-R.
+- ~~"Several techniques" gap~~: done by Takudzwa (D29, above), pending your review.
 
-**Blocked on #16 (Takudzwa):** 4.2 Representations; the D27 line in 5.2 point 4.
+**Blocked on #16 (Takudzwa):** the D27 line in 5.2 point 4. (4.2 is drafted: it points to your 4.4 for the clustering spaces.)
 
 **Not yet assigned:** the README (lists neither MADLAD nor the LM Studio models) and `requirements.txt` (pins the unused statsmodels and seaborn, omits scipy); the PowerPoint slides; the self-contained Google Drive package, due at least 7 days before the written exam.
 
-**Next:** 4.2 after your D27 rewrite; Introduction, Related work, Limitations (classification side).
+**Next:** Introduction, Related work, Limitations (classification side). New references to add: Joulin et al. 2018, Bojanowski et al. 2017, Libovický et al. 2020.
 
 ---
 
