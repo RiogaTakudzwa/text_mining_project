@@ -1,0 +1,15 @@
+# src/embed_sparse.py: TF-IDF + truncated SVD (LSA) per language and text variant, the clustering baseline space.
+space: tfidf_svd             # results/embeddings/tfidf_svd/
+seed: 0
+originals: {CZ: orig, SL: orig, EN: native}
+translated_langs: [CZ, SL]
+mt_systems: [madlad3b, nllb600m]
+
+# Preprocessing (src/preprocess.py make_text). Fixed in advance, not tuned: clustering has no labels to tune on.
+# Lemmas and stop-word removal are the usual choice for clustering short texts (they merge word forms and drop
+# function words that would otherwise dominate the distances); negations are kept, as in classification.
+text: {lowercase: true, lemmatize: true, remove_stopwords: true}
+keep_negations: true
+
+tfidf: {ngram_range: [1, 1], min_df: 2, max_df: 0.5, sublinear_tf: true}
+svd_components: 100          # then L2-normalised, so Euclidean k-means ~ cosine

@@ -261,6 +261,17 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Why:** translate-train compares the same sentences and labels in two languages, without the UK-parliament domain shift of the EN model. A sparse model cannot read originals and translations with one vocabulary, so unlike XLM-R it has no "same model, both texts" comparison: κ and McNemar for the sparse side compare the CZ (SL) model on originals with the EN or translate-train model on translations.
 - **Report section:** 4.3 Classification models, 6.1 Results
 
+### D26: Clustering setup (RQ2, H3)
+- **Status:** decided · **Owner:** Giorgio · **Date:** 2026-12-16
+- **Decision:**
+  - **Spaces.** Baseline `tfidf_svd`: TF-IDF on lemmas without stop-words (negations kept), 100-dimensional truncated SVD, L2-normalised, one space per language and variant (`configs/embed_sparse.yaml`). Alternative A `labse` (`embed.py`), Alternative B `xlmr_oof` (pooled model, D21). Only evaluated sentences (test folds), as `embed.py`.
+  - **Two kinds of fit** (`cluster.py`, column `fit`). *Separate*: originals, each translation and native EN clustered alone, in every space. *Joint* (LaBSE, XLM-R only): a language's originals and one system's translations clustered together.
+  - **Algorithms.** k-means with k ∈ {3, 5, 10, 20} (k = 3 main, D07), seeds 0–4, n_init 10. HDBSCAN (D09) on LaBSE, separate fits, min_cluster_size 25, min_samples 5, **after UMAP to 10 dimensions** (cosine, 15 neighbours, min_dist 0, seed 0); noise counts as one extra cluster in NMI and ARI. On the raw 768-dimensional vectors HDBSCAN put every LaBSE sentence in a single group (first run, 2026-12-16); UMAP before HDBSCAN is the usual set-up for sentence embeddings.
+  - **Metrics** (`metrics_clustering.py`): ARI between the originals' and the translations' clustering (separate fits, every space; and the two halves of a joint fit), pair co-assignment with its chance level Σ p_orig(c)·p_mt(c) and the chance-corrected `coassign_kappa` = (observed − chance) / (1 − chance) (joint fits), NMI against gold, cosine silhouette, seed stability (mean ARI between seeds). A clustering with fewer than two real clusters is flagged as degenerate and gets no NMI, ARI or silhouette. Summaries report the mean over seeds with the lowest and highest seed in `ci_low` / `ci_high`.
+  - **Cluster assignments are not committed** (`results/clusters/*.csv` in `.gitignore`): about 100 MB, and they regenerate on CPU in a few minutes with fixed seeds. Their metrics are committed.
+- **Why:** TF-IDF spaces are per language, so the only comparison open to the baseline is between clusterings (ARI), not points. Joint fits put an original and its translation under the same clustering, which is what H3 asks. Co-assignment rises with fewer, larger clusters, and the chance level differs between spaces (LaBSE 0.23–0.28, XLM-R 0.36 at k = 3), so spaces are compared on `coassign_kappa`. Preprocessing for clustering is fixed in advance because there are no labels to choose it on.
+- **Report section:** 4.4 Clustering, 6.2 Results
+
 ---
 
 ## Open: decide before or during M0

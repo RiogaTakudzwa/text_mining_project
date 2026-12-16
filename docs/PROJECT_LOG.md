@@ -20,6 +20,40 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 ---
 
+## 2026-12-16 · Giorgio
+
+**Done**
+- **`src/metrics_classification.py`** + `configs/metrics.yaml` (branch `feat/metrics`, on top of `feat/sparse-baseline`; first filed under 12-14 by mistake). Reads every prediction file and writes `results/metrics/classification_{scores,pairs,change_matrix,ablation}.csv` (tidy rows, WORKPLAN §3). Pairs: within each file every CZ/SL variant against the originals, plus the cross-file comparisons in the config (translate-train, MT system, baseline vs XLM-R). Paired bootstrap 2,000 resamples, seed 0; exact McNemar.
+- **It reproduces the 6.1 draft:** every macro-F1, κ, change rate, discordant pair, McNemar p and Table 6.1d count is identical. Bootstrap interval ends differ by at most 0.002 (different random draws), e.g. CZ MADLAD − original +0.011 [−0.009, +0.030] here vs [−0.008, +0.029] in the draft.
+- **Sparse results** (`classification_pairs.csv`):
+  - Translate-train vs originals: CZ +0.052 [+0.029, +0.075], SL +0.008 [−0.020, +0.035]. No measurable loss from translation, the same picture as XLM-R.
+  - EN model on the translations: CZ +0.001 [−0.027, +0.028], SL −0.127 [−0.157, −0.096]. The EN model labels only 21% of SL translations Neutral (gold 63%, translate-train 54%): the label-prior shift of D22 again, not translation.
+  - XLM-R minus TF-IDF on the same text: CZ +0.236, SL +0.083, EN native +0.234, all intervals well above 0. The SL gap is much smaller.
+  - The sparse comparison shows no Czech drift towards Neutral (the EN model goes the other way; translate-train keeps 33%).
+- **Ablation** (`classification_ablation.csv`, report 4.1): removing stop-words lowers macro-F1 in almost every case (SL originals 0.525 → 0.486); lemmas vs word forms make little difference. Choosing the variant per fold on a dev set of about 200 sentences is noisy: CZ originals score 0.456 with dev selection, while the fixed `forms` variant gets 0.478.
+
+- **Clustering, RQ2** (branch `feat/clustering`, on top of `feat/metrics`): `src/embed_sparse.py`, `src/cluster.py`, `src/metrics_clustering.py`, `configs/{embed_sparse,cluster}.yaml`, clustering section of `configs/metrics.yaml` (D26). Ran `embed` (LaBSE, 11 min on my CPU), `embed_sparse`, `cluster` (13 min), `metrics_clustering`. Results in `results/metrics/clustering_{runs,scores}.csv`; cluster assignments are not committed (D26, `.gitignore`).
+- **First results, k-means k = 3** (mean over 5 seeds). Chance-corrected co-assignment: share of (original, translation) pairs in the same cluster, rescaled so 0 = chance and 1 = all pairs together:
+
+  | | LaBSE CZ | LaBSE SL | XLM-R CZ | XLM-R SL |
+  |---|---|---|---|---|
+  | pairs together (chance), MADLAD | 0.55 (0.26) | 0.58 (0.28) | 0.80 (0.36) | 0.67 (0.36) |
+  | chance-corrected, MADLAD | 0.39 | 0.42 | 0.69 | 0.48 |
+  | chance-corrected, NLLB-600M | 0.32 | 0.42 | 0.67 | 0.49 |
+
+  - **H3 is not supported at k = 3:** the sentiment-tuned XLM-R space keeps pairs together more often than LaBSE, not less. But LaBSE's k = 3 clusters have almost no structure (silhouette 0.02–0.03, NMI with gold ≈ 0.01), so a weak, arbitrary split can separate pairs; XLM-R's space is organised by the classifier (silhouette 0.27–0.35). k = 5–20 and seed stability are in `clustering_scores.csv`; to check before writing 6.2.
+  - Only XLM-R clusters follow sentiment (NMI 0.11–0.16 on CZ/SL, 0.27 on EN), partly by design (PROJECT.md 3.3).
+  - TF-IDF baseline: clusterings of originals and translations agree a little for CZ (ARI 0.17) and more for SL (0.35–0.40); NMI with gold ≤ 0.03.
+- **HDBSCAN fix:** on raw LaBSE vectors it put every sentence in one group (the ARI 1.000 and NMI 0 of the first run were artefacts of that). Now UMAP to 10 dimensions first, and degenerate clusterings are flagged instead of scored (D26).
+
+**For you (Takudzwa)**
+- 6.1 can cite `results/metrics/` instead of the scratch script; only the interval ends move (≤ 0.002).
+- Within `sparse_lr`, "changed" and κ compare two models (CZ/SL model vs EN model), so they are not the same-model test of Table 6.1c; I would report only F1 differences for the sparse side.
+
+- H3 at k = 3 comes out opposite to the hypothesis; worth discussing together before 6.2 and Section 7.
+
+**Next:** robustness over k and seeds, UMAP figure, report 4.4 and 6.2.
+
 ## 2026-12-14 · Giorgio
 
 **Done**
@@ -45,21 +79,7 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - Please review the PR. The leakage point in report 5.2 (3): TF-IDF vocabulary and IDF are fitted on each fold's training rows only (`run_setup` in classify_sparse.py).
 - The translate-train result answers your Czech-drift question from 12-12 for the sparse side; the label-change comparison with XLM-R comes with the metrics.
 
-**Done (afternoon)**
-- **`src/metrics_classification.py`** + `configs/metrics.yaml` (branch `feat/metrics`). Reads every prediction file and writes `results/metrics/classification_{scores,pairs,change_matrix,ablation}.csv` (tidy rows, WORKPLAN §3). Pairs: within each file every CZ/SL variant against the originals, plus the cross-file comparisons in the config (translate-train, MT system, baseline vs XLM-R). Paired bootstrap 2,000 resamples, seed 0; exact McNemar.
-- **It reproduces the 6.1 draft:** every macro-F1, κ, change rate, discordant pair, McNemar p and Table 6.1d count is identical. Bootstrap interval ends differ by at most 0.002 (different random draws), e.g. CZ MADLAD − original +0.011 [−0.009, +0.030] here vs [−0.008, +0.029] in the draft.
-- **Sparse results** (`classification_pairs.csv`):
-  - Translate-train vs originals: CZ +0.052 [+0.029, +0.075], SL +0.008 [−0.020, +0.035]. No measurable loss from translation, the same picture as XLM-R.
-  - EN model on the translations: CZ +0.001 [−0.027, +0.028], SL −0.127 [−0.157, −0.096]. The EN model labels only 21% of SL translations Neutral (gold 63%, translate-train 54%): the label-prior shift of D22 again, not translation.
-  - XLM-R minus TF-IDF on the same text: CZ +0.236, SL +0.083, EN native +0.234, all intervals well above 0. The SL gap is much smaller.
-  - The sparse comparison shows no Czech drift towards Neutral (the EN model goes the other way; translate-train keeps 33%).
-- **Ablation** (`classification_ablation.csv`, report 4.1): removing stop-words lowers macro-F1 in almost every case (SL originals 0.525 → 0.486); lemmas vs word forms make little difference. Choosing the variant per fold on a dev set of about 200 sentences is noisy: CZ originals score 0.456 with dev selection, while the fixed `forms` variant gets 0.478.
-
-**For you (Takudzwa)**
-- 6.1 can cite `results/metrics/` instead of the scratch script; only the interval ends move (≤ 0.002).
-- Within `sparse_lr`, "changed" and κ compare two models (CZ/SL model vs EN model), so they are not the same-model test of Table 6.1c; I would report only F1 differences for the sparse side.
-
-**Next:** clustering (`embed_sparse.py`, `cluster.py`, `metrics_clustering.py`).
+**Next:** `metrics_classification.py` (Tables 6.1 from the prediction files, κ, McNemar, bootstrap), then clustering.
 
 ## 2026-12-12 · Takudzwa
 

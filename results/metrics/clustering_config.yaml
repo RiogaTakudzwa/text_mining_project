@@ -1,0 +1,10 @@
+clustering:
+  spaces:
+  - tfidf_svd
+  - labse
+  - xlmr_oof
+  algos:
+  - kmeans
+  - hdbscan
+  main_k: 3
+  silhouette: true

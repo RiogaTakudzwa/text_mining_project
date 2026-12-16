@@ -13,6 +13,8 @@ data/processed/*
 results/embeddings/*
 # XLM-R out-of-fold embeddings are committed: the reproduce profile needs them (DECISIONS O8)
 !results/embeddings/xlmr_oof/
+# Cluster assignments: tens of MB, regenerate on CPU in minutes with fixed seeds (D26); their metrics are committed
+results/clusters/*.csv
 models/
 checkpoints/
 runs/

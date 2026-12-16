@@ -35,3 +35,9 @@ classification:
     - {a: sparse_lr:native, b: xlmr:native}
     - {a: sparse_lr-tt-madlad3b:mt-madlad3b, b: xlmr-tt-madlad3b-cz:mt-madlad3b}
     - {a: sparse_lr-tt-madlad3b:mt-madlad3b, b: xlmr-tt-madlad3b-sl:mt-madlad3b}
+
+clustering:
+  spaces: [tfidf_svd, labse, xlmr_oof]   # results/clusters/<space>_<algo>.csv; missing files are skipped
+  algos: [kmeans, hdbscan]
+  main_k: 3                  # D07; the summary on screen shows this k
+  silhouette: true           # cosine silhouette of every clustering (needs results/embeddings/<space>/)

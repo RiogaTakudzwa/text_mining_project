@@ -3,15 +3,187 @@
 Owner: Classical track (Giorgio)  (see docs/WORKPLAN.md)
 Reads:  results/clusters/, results/embeddings/, parlasent.parquet
 Writes: results/metrics/clustering_*.csv
+
+RQ2 / H3: does an original and its translation end up in the same place in representation space?
+
+Metrics (PROJECT.md 3.3), for every space, algorithm, k and seed:
+  nmi_gold        NMI between a clustering and the gold sentiment labels (separate fits; for joint fits, computed
+                  on the originals' part and on the translations' part). How much the clusters follow sentiment.
+  ari_orig_mt     ARI between the clustering of the originals and the clustering of their translations, same
+                  sentences, same k and seed. Separate fits: works in every space, including TF-IDF, where the two
+                  texts live in different spaces. Joint fits: the two halves of one clustering.
+  coassign        share of (original, translation) pairs in the same cluster (joint fits only: LaBSE, XLM-R).
+  coassign_chance the share expected if the translation's cluster were independent of its original's, given the
+                  cluster sizes: sum over clusters of p_orig(c) * p_mt(c). coassign is only informative against it.
+  coassign_kappa  (coassign - chance) / (1 - chance): 0 = chance, 1 = every pair together. Comparable across
+                  spaces and k, unlike the raw share (fewer, bigger clusters keep more pairs together by chance).
+  silhouette      cosine silhouette of the clustering in its own space (cluster separation; not about pairs).
+  n_clusters, noise_share  (HDBSCAN: k is chosen by the algorithm; noise points (-1) count as one extra cluster for
+                  NMI and ARI.) A clustering with fewer than 2 real clusters is degenerate: it gets n_clusters and
+                  noise_share but no NMI, ARI or silhouette (an ARI of 1 between two all-noise clusterings means nothing).
+  seed_stability  mean ARI between the clusterings of every pair of seeds (k-means only).
+
+Outputs
+  clustering_runs.csv    one row per run: space, algo, lang, variant, fit, k, seed, metric, value
+  clustering_scores.csv  summary over seeds: experiment (<space>_<algo>), lang, variant, fit, k, metric,
+                         value (mean over seeds), ci_low / ci_high (lowest / highest seed: a range, not a CI)
+
+Caveat for the report (PROJECT.md 3.3): in the XLM-R space the vectors come from a sentiment classifier
+(the pooled model, D21), so high NMI against gold there partly reproduces the classifier's own labels.
 """
+from __future__ import annotations
+
+import itertools
+import time
+
+import numpy as np
+
+from src.common import LABEL2ID, Paths, load_config, save_config
 
 
-from src.common import Paths
+def coassignment(c_orig, c_mt) -> tuple[float, float]:
+    """(observed share of pairs in the same cluster, share expected by chance from the cluster sizes)."""
+    c_orig, c_mt = np.asarray(c_orig), np.asarray(c_mt)
+    observed = float(np.mean(c_orig == c_mt))
+    labels = np.union1d(c_orig, c_mt)
+    p_o = np.array([np.mean(c_orig == c) for c in labels])
+    p_m = np.array([np.mean(c_mt == c) for c in labels])
+    return observed, float(p_o @ p_m)
+
+
+def load_embeddings(paths: Paths, space: str, lang: str, variant: str):
+    path = paths.results / "embeddings" / space / f"{lang}_{variant}.npz"
+    if not path.exists():
+        return None
+    d = np.load(path, allow_pickle=True)
+    from sklearn.preprocessing import normalize
+
+    return dict(zip(d["uids"].astype(str), normalize(d["X"].astype(np.float32))))
 
 
 def main(config_path: str, smoke: bool = False) -> None:
+    import pandas as pd
+    from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, silhouette_score
+
     paths = Paths(smoke=smoke)  # all file locations come from here; smoke mode uses a tiny subset
-    raise NotImplementedError
+    cfg = load_config(config_path)["clustering"]
+    t0 = time.perf_counter()
+
+    table = pd.read_parquet(paths.table)
+    gold = {u: int(l) if not isinstance(l, str) else LABEL2ID[l] for u, l in zip(table["uid"], table["label"])}
+
+    runs = []
+    degenerate = set()  # (space, algo, fit, lang, variant, seed) with fewer than 2 real clusters
+    for space in cfg["spaces"]:
+        emb_cache = {}
+
+        def emb(lang, variant):
+            if (lang, variant) not in emb_cache:
+                emb_cache[(lang, variant)] = load_embeddings(paths, space, lang, variant)
+            return emb_cache[(lang, variant)]
+
+        for algo in cfg["algos"]:
+            path = paths.clusters(space, algo)
+            if not path.exists():
+                continue
+            df = pd.read_csv(path)
+            df["gold"] = df["uid"].map(gold)
+            base = {"space": space, "algo": algo}
+
+            def add(lang, variant, fit, k, seed, metric, value):
+                runs.append({**base, "lang": lang, "variant": variant, "fit": fit, "k": k, "seed": seed,
+                             "metric": metric, "value": float(value)})
+
+            # HDBSCAN finds its own k per set; group by the set, not by k
+            group_keys = ["fit", "lang", "seed"] + (["k"] if algo == "kmeans" else [])
+            for keys, g in df.groupby(group_keys):
+                fit, lang, seed = keys[0], keys[1], keys[2]
+                parts = dict(tuple(g.groupby("variant")))
+                for variant, d in parts.items():
+                    k = int(d["k"].iloc[0])
+                    if algo == "hdbscan":
+                        add(lang, variant, fit, k, seed, "n_clusters", k)
+                        add(lang, variant, fit, k, seed, "noise_share", np.mean(d["cluster"] == -1))
+                    if d.loc[d["cluster"] >= 0, "cluster"].nunique() < 2:  # all noise, or one cluster
+                        degenerate.add((space, algo, fit, lang, variant, seed))
+                        print(f"    WARNING {space}_{algo} {lang} {variant} {fit} seed {seed}: fewer than 2 clusters "
+                              "(degenerate); no NMI, ARI or silhouette")
+                        continue
+                    add(lang, variant, fit, k, seed, "nmi_gold", normalized_mutual_info_score(d["gold"], d["cluster"]))
+                    if cfg.get("silhouette") and fit == "separate" and d["cluster"].nunique() > 1:
+                        e = emb(lang, variant)
+                        if e is not None:
+                            X = np.stack([e[u] for u in d["uid"]])
+                            add(lang, variant, fit, k, seed, "silhouette",
+                                silhouette_score(X, d["cluster"], metric="cosine"))
+                if fit.startswith("joint:"):
+                    mt = fit.split(":", 1)[1]
+                    own = [v for v in parts if v != mt][0]
+                    m = parts[own][["uid", "cluster"]].merge(parts[mt][["uid", "cluster"]], on="uid",
+                                                              suffixes=("_o", "_m"))
+                    obs, chance = coassignment(m["cluster_o"], m["cluster_m"])
+                    k = int(parts[mt]["k"].iloc[0])
+                    add(lang, mt, fit, k, seed, "coassign", obs)
+                    add(lang, mt, fit, k, seed, "coassign_chance", chance)
+                    add(lang, mt, fit, k, seed, "coassign_kappa", (obs - chance) / (1 - chance) if chance < 1 else np.nan)
+                    add(lang, mt, fit, k, seed, "ari_orig_mt", adjusted_rand_score(m["cluster_o"], m["cluster_m"]))
+
+            # separate fits: originals' clustering vs each translation's clustering (same k and seed)
+            sep = df[df["fit"] == "separate"]
+            own_variant = {"CZ": "orig", "SL": "orig"}
+            for lang, own in own_variant.items():
+                s = sep[sep["lang"] == lang]
+                if s.empty:
+                    continue
+                o = s[s["variant"] == own]
+                for mt in sorted(set(s["variant"]) - {own}):
+                    t = s[s["variant"] == mt]
+                    on = ["uid", "seed"] + (["k"] if algo == "kmeans" else [])
+                    m = o.merge(t, on=on, suffixes=("_o", "_m"))
+                    for keys, g in m.groupby(on[1:]):
+                        seed = keys if algo == "hdbscan" else keys[0]
+                        seed = seed[0] if isinstance(seed, tuple) else seed
+                        if {(space, algo, "separate", lang, own, seed), (space, algo, "separate", lang, mt, seed)} & degenerate:
+                            continue
+                        k = int(g["k"].iloc[0]) if algo == "kmeans" else int(g["k_m"].iloc[0])
+                        add(lang, mt, "separate", k, seed, "ari_orig_mt",
+                            adjusted_rand_score(g["cluster_o"], g["cluster_m"]))
+
+            # seed stability (k-means): mean ARI over pairs of seeds, same fit, set and k
+            if algo == "kmeans":
+                for (fit, lang, variant, k), g in df.groupby(["fit", "lang", "variant", "k"]):
+                    by_seed = {s: d.sort_values("uid")["cluster"].to_numpy() for s, d in g.groupby("seed")}
+                    pairs = list(itertools.combinations(sorted(by_seed), 2))
+                    if pairs:
+                        add(lang, variant, fit, k, -1, "seed_stability",
+                            np.mean([adjusted_rand_score(by_seed[a], by_seed[b]) for a, b in pairs]))
+            print(f"  {space}_{algo}: {len(df)} assignments  ({time.perf_counter() - t0:.0f}s)", flush=True)
+
+    if not runs:
+        raise RuntimeError("no cluster files found: run the cluster stage first")
+    runs = pd.DataFrame(runs)
+    summary = (runs.groupby(["space", "algo", "lang", "variant", "fit", "k", "metric"])["value"]
+               .agg(value="mean", ci_low="min", ci_high="max").reset_index())
+    summary.insert(0, "experiment", summary["space"] + "_" + summary["algo"])
+    summary = summary.drop(columns=["space", "algo"])
+    for df in (runs, summary):
+        for col in ("value", "ci_low", "ci_high"):
+            if col in df:
+                df[col] = df[col].round(6)
+    paths.metrics("x").parent.mkdir(parents=True, exist_ok=True)
+    runs.to_csv(paths.metrics("clustering_runs"), index=False)
+    summary.to_csv(paths.metrics("clustering_scores"), index=False)
+    save_config({"clustering": cfg}, paths.metrics("x").parent, "clustering_config.yaml")
+    print(f"wrote {paths.metrics('clustering_runs')} ({len(runs)} rows), "
+          f"{paths.metrics('clustering_scores')} ({len(summary)} rows)")
+
+    k = cfg.get("main_k", 3)
+    show = summary[(summary["k"] == k) | (summary["experiment"].str.endswith("hdbscan"))]
+    show = show[show["metric"].isin(["coassign", "coassign_chance", "coassign_kappa", "ari_orig_mt", "nmi_gold",
+                                     "silhouette", "seed_stability", "n_clusters", "noise_share"])]
+    wide = show.pivot_table(index=["experiment", "lang", "variant", "fit"], columns="metric", values="value")
+    print(f"\nk-means k = {k} (mean over seeds) and HDBSCAN\n" + wide.round(3).to_string())
+    print(f"\nmetrics_clustering: done in {time.perf_counter() - t0:.0f}s")
 
 
 if __name__ == "__main__":
