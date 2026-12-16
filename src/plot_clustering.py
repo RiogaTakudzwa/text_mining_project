@@ -9,8 +9,9 @@ cl_coassign_by_k    H3: chance-corrected share of (original, translation) pairs 
 cl_structure_by_k   how much cluster structure each space has (silhouette) and how much of it is sentiment
                     (NMI with gold), originals only, separate fits. Answers "why k = 3?": no space shows a k
                     with clearly better separation, and only XLM-R's clusters follow sentiment.
-cl_dendrograms      Ward dendrogram of the Czech originals in each space, top 30 merges. A large jump in merge
-                    height near the top would mark a natural number of clusters.
+cl_dendrograms      Ward dendrogram of the Czech originals of fold 0 in each space, top 30 merges. A large jump in
+                    merge height near the top would mark a natural number of clusters. One fold, as for k-means (D27):
+                    with all folds, XLM-R's top merges would separate the fold models' islands.
 cl_umap             UMAP of the joint spaces (LaBSE, XLM-R; rows) for Czech and Slovenian (columns): originals and
                     their MADLAD translations of fold 0, coloured by gold label, with 150 random (original,
                     translation) pairs joined by a line. Short lines = the pair stays together (Figure 4 of the
@@ -111,23 +112,27 @@ def main(config_path: str, smoke: bool = False) -> None:
     # 3. dendrograms -----------------------------------------------------------------------------------------
     from scipy.cluster.hierarchy import dendrogram, linkage
 
+    folds = pd.read_csv(paths.folds)
+    fold_of = folds[folds["role"] == "test"].set_index("uid")["fold"].to_dict()
     spaces = [sp for sp in ("tfidf_svd", "labse", "xlmr_oof")
               if (paths.results / "embeddings" / sp / "CZ_orig.npz").exists()]
     if spaces:
         fig, axes = plt.subplots(1, len(spaces), figsize=(3.6 * len(spaces), 3.4), squeeze=False)
         for ax, sp in zip(axes[0], spaces):
-            X = np.load(paths.results / "embeddings" / sp / "CZ_orig.npz", allow_pickle=True)["X"].astype(np.float64)
+            d = np.load(paths.results / "embeddings" / sp / "CZ_orig.npz", allow_pickle=True)
+            X = d["X"].astype(np.float64)[np.array([fold_of.get(u, -1) == 0 for u in d["uids"].astype(str)])]
             norms = np.linalg.norm(X, axis=1)
             X = X[norms > 0] / norms[norms > 0, None]  # TF-IDF: a few sentences are empty after stop-word removal
             Z = linkage(X, method="ward")
             dendrogram(Z, ax=ax, truncate_mode="lastp", p=30, no_labels=True,
                        color_threshold=0, above_threshold_color=COLORS[sp])
             top = Z[-6:, 2][::-1]  # heights of the last merges: 2 clusters, 3, 4, ...
+            print(f"  dendrogram {sp}: last merges " + ", ".join(f"{h:.1f}" for h in top) + f"; 30th {Z[-30, 2]:.1f}")
             ax.set_title(f"{NAMES[sp]}\nlast merges: " + ", ".join(f"{h:.1f}" for h in top[:4]),
                          color=INK, fontsize=9.5, loc="left")
             ax.set_ylabel("merge distance (Ward)", color=INK_2, fontsize=9)
             style(ax)
-        fig.suptitle("Ward dendrograms of the Czech originals (top 30 merges)", color=INK, fontsize=10.5,
+        fig.suptitle("Ward dendrograms of the Czech originals, fold 0 (top 30 merges)", color=INK, fontsize=10.5,
                      x=0.01, ha="left")
         fig.tight_layout(rect=(0, 0, 1, 0.93))
         fig.savefig(out / "cl_dendrograms.png", dpi=200)
@@ -137,8 +142,6 @@ def main(config_path: str, smoke: bool = False) -> None:
 
     from src.common import LABEL2ID
 
-    folds = pd.read_csv(paths.folds)
-    fold_of = folds[folds["role"] == "test"].set_index("uid")["fold"].to_dict()
     table = pd.read_parquet(paths.table)
     gold = {u: int(l) if not isinstance(l, str) else LABEL2ID[l] for u, l in zip(table["uid"], table["label"])}
     panels = [(sp, lang) for sp in ("labse", "xlmr_oof") for lang in ("CZ", "SL")

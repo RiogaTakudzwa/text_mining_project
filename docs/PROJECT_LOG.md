@@ -75,7 +75,10 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 **For you (Takudzwa)**
 - D27 affects how the XLM-R OOF embeddings can be used: vectors from different fold models shouldn't be compared directly (also relevant if you use them anywhere else).
 
-**Next:** rerun `cluster`, `metrics_clustering`, `plot_clustering`; rewrite 6.2 (and the k-means parts of 4.4) with the per-fold numbers. Then together: introduction, discussion, limitations, conclusion, abstract.
+- **Rerun done, 6.2 rewritten** with the per-fold numbers, 4.4 updated (new paragraph on clustering within each fold). Per fold, chance-corrected co-assignment at k = 3, 5, 10, 20: LaBSE CZ 0.72 → 0.79 → 0.89 → 0.92, SL 0.72 → 0.83 → 0.89 → 0.93; XLM-R CZ 0.70 → 0.61 → 0.46 → 0.37, SL 0.44 → 0.32 → 0.22 → 0.14. **H3 is supported from k = 5 on** (and by retrieval: LaBSE 99.9–100% vs XLM-R 8–30%); at k = 3 LaBSE's partition is unstable (seed ARI 0.42–0.57, runs 0.31–0.95). In XLM-R, split pairs are mostly label changes (CZ k = 3: split 68% if the label changed, 9% if not).
+- Dendrograms now use fold 0 too (all folds would show XLM-R's fold islands as the top merges). XLM-R fold 0: last merges 15.8, 9.2, 6.3, then ~4.
+
+**Next:** together: introduction, discussion, limitations, conclusion, abstract; slides.
 
 ## 2026-12-14 · Giorgio
 
