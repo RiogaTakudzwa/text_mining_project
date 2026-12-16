@@ -27,7 +27,7 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - **It reproduces the 6.1 draft:** every macro-F1, κ, change rate, discordant pair, McNemar p and Table 6.1d count is identical. Bootstrap interval ends differ by at most 0.002 (different random draws), e.g. CZ MADLAD − original +0.011 [−0.009, +0.030] here vs [−0.008, +0.029] in the draft.
 - **Sparse results** (`classification_pairs.csv`):
   - Translate-train vs originals: CZ +0.052 [+0.029, +0.075], SL +0.008 [−0.020, +0.035]. No measurable loss from translation, the same picture as XLM-R.
-  - EN model on the translations: CZ +0.001 [−0.027, +0.028], SL −0.127 [−0.157, −0.096]. The EN model labels only 21% of SL translations Neutral (gold 63%, translate-train 54%): the label-prior shift of D22 again, not translation.
+  - EN model on the translations: CZ +0.001 [−0.027, +0.028], SL −0.127 [−0.157, −0.096]. The EN model labels only 21% of SL translations Neutral (gold 54%, translate-train 54%; corrected 12-16, first written as gold 63%): the label-prior shift of D22 again, not translation.
   - XLM-R minus TF-IDF on the same text: CZ +0.236, SL +0.083, EN native +0.234, all intervals well above 0. The SL gap is much smaller.
   - The sparse comparison shows no Czech drift towards Neutral (the EN model goes the other way; translate-train keeps 33%).
 - **Ablation** (`classification_ablation.csv`, report 4.1): removing stop-words lowers macro-F1 in almost every case (SL originals 0.525 → 0.486); lemmas vs word forms make little difference. Choosing the variant per fold on a dev set of about 200 sentences is noisy: CZ originals score 0.456 with dev selection, while the fixed `forms` variant gets 0.478.
@@ -58,7 +58,13 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 - **Report drafts** (branch `docs/report-clustering`): [4.4 Clustering](../report/sections/4.4_clustering.md) and [6.2 RQ2](../report/sections/6.2_rq2_clustering.md). New metric for 6.2.4: in the XLM-R space, pairs whose (pooled-model) label changes after translation are split far more often than pairs whose label stays (k = 3: CZ 46% vs 14%, SL 50% vs 25%), so in that space RQ2 largely restates RQ1 (`split_if_label_*` in `clustering_scores.csv`, config `label_change_link`).
 
-**Next:** UMAP figure for 6.2; then 4.1 and the sparse half of 4.3, 5.3.
+- **More report drafts** (same branch): [4.1 Preprocessing](../report/sections/4.1_preprocessing.md) with the ablation table, [4.3 sparse baseline](../report/sections/4.3_sparse_baseline.md) (a separate file next to yours, so 4.3_xlmr.md is untouched), [5.3 Metrics](../report/sections/5.3_metrics.md). Filled the "Classical track to confirm" placeholder in your 5.2 (point 3). Corrected the SL gold Neutral share in this morning's entry (54%, not 63%).
+
+**For you (Takudzwa), report**
+- 4.1: choosing the preprocessing variant on dev picked a worse variant than the fixed `forms` setting (CZ 0.456 vs 0.478): dev sets of ~207 sentences can't separate variants. Reported as is; worth a line in Limitations.
+- 5.3 says we report κ/McNemar/label-change matrices only for same-model pairs (XLM-R), and no multiplicity correction (effect sizes and repeated patterns instead). Check it fits how you wrote 6.1.
+
+**Next:** sparse rows for 6.1 (Tables 2–3 of the outline), data sections 3.1, 3.2, 3.4, UMAP figure for 6.2.
 
 ## 2026-12-14 · Giorgio
 

@@ -7,11 +7,14 @@ How to use this file: each section lists what it must contain, where the content
 
 **Drafts written so far** (in [sections/](sections/); each marks what is still **[TO FILL]**):
 - [3.3 Machine translation](sections/3.3_machine_translation.md)
-- [4.3 Classification models: XLM-R](sections/4.3_xlmr.md) (the sparse baseline part is still to write)
+- [4.3 Classification models: XLM-R](sections/4.3_xlmr.md)
 - [5.1 Evaluation protocol and 5.2 Leakage prevention](sections/5.1-5.2_protocol_and_leakage.md)
 - [6.1 RQ1: XLM-R results and error analysis](sections/6.1_h1_xlmr_and_error_analysis.md) (sparse rows and the combined Tables 2–3 still to add)
+- [4.1 Preprocessing](sections/4.1_preprocessing.md) (with the ablation table)
+- [4.3 Classification models: the sparse baseline](sections/4.3_sparse_baseline.md)
 - [4.4 Clustering](sections/4.4_clustering.md)
 - [6.2 RQ2: clustering results](sections/6.2_rq2_clustering.md) (UMAP figure still to add)
+- [5.3 Metrics and statistical tests](sections/5.3_metrics.md)
 - [Appendix B: Reproducibility](sections/appendix_b_reproducibility.md)
 
 ---
