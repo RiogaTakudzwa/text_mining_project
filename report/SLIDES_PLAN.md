@@ -1,39 +1,38 @@
 # Slides plan (oral presentation, PowerPoint)
 
-> Draft, 2026-12-16 (Takudzwa). The brief requires PowerPoint slides for the oral presentation and says the discussion
-> will also cover theoretical and implementation questions. It gives no time limit: **[TO CONFIRM: talk length]**. This
-> plan assumes about 15 minutes, roughly one minute per main slide, plus backup slides for questions.
-> Status: **ready** = the figure or table exists; **make** = a new slide graphic is needed; **wait** = depends on open work.
+> Draft, 2026-12-16 (Takudzwa). The brief requires PowerPoint slides for the oral presentation, and the discussion
+> also covers theoretical and implementation questions. **Format: 12 minutes, strictly timed, then Q&A.** Bring a
+> timer. The plan below budgets 11 min 30 s, leaving 30 s of slack.
+> Status: **ready** = the graphic exists (`results/figures/`, regenerate with `report/tools/slide_figures.py`);
+> **make** = to build in PowerPoint (diagram or text); **wait** = depends on open work.
 
 ## Principles
 
-- One message per slide, stated as the slide title (a sentence, not a topic).
+- One message per slide, stated as the slide title (a sentence, not a topic). About one minute per content slide.
 - Numbers on slides come from `results/metrics/` or the report tables, never retyped from memory.
+- Colour has one meaning across the deck: original text blue, MADLAD translation orange, NLLB-600M aqua. Pooled vs
+  per-language models are violet and green.
 - Each presenter covers their own track: Giorgio data, sparse models and clustering; Takudzwa MT, XLM-R, error analysis
-  and the representation comparison. Presenters are only a suggestion.
-- Reuse report figures where possible, and redraw tables as simple charts (no dense tables on slides).
+  and the representation comparison. Presenters are only a suggestion; rehearse the hand-overs.
+- Everything else (method details, extra tables) goes in the backup slides, for Q&A.
 
-## Main slides
+## Main slides (12 minutes)
 
-| # | Title (the message) | Content / visual | Source | Status | Presenter |
-|---:|---|---|---|---|---|
-| 1 | Does machine translation preserve sentiment? | title, names, course | – | make | both |
-| 2 | Translate-to-English pipelines assume sentiment survives MT | the translate-then-classify pipeline; why sentiment might not survive (hedges, irony, politeness); Mohammad et al. 2016 | 1, 2 | make | Takudzwa |
-| 3 | Two questions, three hypotheses, stated before any results | RQ1 classification, RQ2 clustering; H1–H3 in one line each | 1 | make | Takudzwa |
-| 4 | ParlaSent: Czech is mostly negative, Slovenian mostly neutral | label mix per subset; agreement 0.77 / 0.74; UK English as control | `audit_label_mix.png`, 3.1–3.2 | ready | Giorgio |
-| 5 | We translated every sentence with a strong and a weak MT system | MADLAD 3B vs NLLB 600M; LLM judge calibrated on planted errors; major errors 10.5% vs 32.5% | Table 3.3e | make (bar chart) | Takudzwa |
-| 6 | The design: one model reads both texts, so a change comes from the text | design diagram: original → MT → same per-language model; 5-fold CV grouped by document; translate-train | `protocol_fold.png`, 5.1, D22 | make (diagram) | Takudzwa |
-| 7 | Representations: sparse, static, contextual | three families; which share a space across languages | Table 4.2a | make | Giorgio |
-| 8 | A pooled multilingual model "loses" 10 points on Slovenian, but not because of translation | pooled vs per-language; labelling habits (54% vs 34% Neutral) | 6.1.1, Table 6.1b | make (chart) | Takudzwa |
-| 9 | Reading the translation costs the per-language model nothing | macro-F1 with CIs: original vs MADLAD vs NLLB, and translate-train | Table 6.1a | make (dot plot with CIs) | Takudzwa |
-| 10 | 17–18% of labels change, and the changes balance out | change matrix CZ vs SL; Czech drift to Neutral (H2 pattern), Slovenian balanced | Table 6.1c–d | make (two heatmaps = outline Figure 3) | Takudzwa |
-| 11 | Nine in ten label changes are faithful translations of borderline sentences | major-error rate changed vs unchanged; change rate by confidence | `ea_errors_vs_changes.png`, `ea_changes_by_confidence.png` | ready | Takudzwa |
-| 12 | The sparse baseline agrees, far below XLM-R | TF-IDF vs XLM-R; weighting barely matters | 6.1.5–6.1.6, Table 6.3a | wait (#16) | Giorgio |
-| 13 | RQ2: do an original and its translation land in the same cluster? | co-assignment by space and k; LaBSE vs XLM-R vs TF-IDF | `cl_coassign_by_k.png`, `cl_umap.png`, 6.2 | wait (D27 rewrite) | Giorgio |
-| 14 | Across five representations, translation never costs measurable accuracy | translate-train − originals: 10 comparisons, 0 losses, 7 gains | 6.3.3 | make (forest plot) | Takudzwa |
-| 15 | We reproduce the published ParlaSent baseline | R² 0.489 vs 0.500, 0.553 vs 0.561 | Table 4.3c | make (small table) | Takudzwa |
-| 16 | Verdict on H1–H3, and what it means in practice | H1 not supported as loss; H2 pattern without loss; H3 **[wait]**; "translate, but train on translations too" | 6.1.4, 7 | wait (H3) | both |
-| 17 | Limitations | LLM judge as lower bound; one direction, two languages; one seed per fold; post-hoc choices disclosed | 8 | make | both |
+| # | Title (the message) | Content / visual | Source | Status | Time | Presenter |
+|---:|---|---|---|---|---:|---|
+| 1 | Does machine translation preserve sentiment? | title, names, course | – | make | 0:10 | both |
+| 2 | Translate-to-English pipelines assume sentiment survives MT | why it might not (hedges, irony, politeness; Mohammad et al. 2016); RQ1, RQ2; H1–H3 in one line each | 1, 2 | make | 1:10 | Takudzwa |
+| 3 | ParlaSent: Czech is mostly negative, Slovenian mostly neutral | label mix per subset; agreement 0.77 / 0.74; UK English as control | `audit_label_mix.png` | ready | 0:50 | Giorgio |
+| 4 | MADLAD makes a third as many major errors as NLLB-600M | four MT systems, LLM judge calibrated on planted errors | `slide_mt_errors.png` | ready | 0:50 | Takudzwa |
+| 5 | The design: one model reads both texts, so a change comes from the text | diagram: original → MT → same per-language model; 5 folds grouped by document; translate-train; three representation families | `protocol_fold.png`, Table 4.2a | make (diagram) | 1:10 | Takudzwa |
+| 6 | The pooled model's Slovenian loss comes from English labelling habits | why we measure per language | `slide_pooled_trap.png` | ready | 0:50 | Takudzwa |
+| 7 | Reading the translation costs the per-language model nothing | accuracy on originals vs translations; translate-train does better | `slide_accuracy.png` | ready | 1:00 | Takudzwa |
+| 8 | Labels change on 17–18% of sentences; only Czech drifts towards Neutral | change matrices (the H2 pattern), with the accuracy unchanged | `slide_label_changes.png` | ready | 1:00 | Takudzwa |
+| 9 | Nine in ten label changes are faithful translations of borderline sentences | major-error rate changed vs unchanged; change rate by confidence | `ea_errors_vs_changes.png`, `ea_changes_by_confidence.png` | ready | 1:00 | Takudzwa |
+| 10 | RQ2: do an original and its translation land in the same cluster? | co-assignment by space and k; LaBSE vs XLM-R vs TF-IDF | `cl_coassign_by_k.png` or `cl_umap.png`, 6.2 | wait (D27 rewrite) | 1:20 | Giorgio |
+| 11 | Across five representations: no losses, 7 gains out of 10 | translate-train vs originals; sparse baseline far below XLM-R; published baseline reproduced (one line) | `slide_robustness.png`, Table 4.3c | ready | 0:50 | Giorgio |
+| 12 | Verdict on H1–H3, and what it means in practice | H1 not supported as a loss; H2 pattern without loss; H3 **[wait]**; "translate, but train on translations too"; two limitations (judge is a lower bound; one direction, two languages) | 6.1.4, 7, 8 | wait (H3) | 1:20 | both |
+| | | | | | **11:30** | |
 
 ## Backup slides (for questions)
 
@@ -52,15 +51,18 @@
 | Published baseline | regression on six levels, R²/MAE, mapping to three classes | 4.3, D28 |
 | Reproducibility | three pipeline profiles; committed outputs; hardware and runtimes | Appendix B, 5.4 |
 | Error-analysis examples | Table 6.1e rows (mistranslated verb, judge miss) | 6.1.3 |
+| Sparse baseline vs XLM-R | TF-IDF vs XLM-R macro-F1; binary vs TF vs TF-IDF | 6.1.5–6.1.6, Table 6.3a |
+| Static embeddings collapse | plain vs centred averages (0.24 → 0.48) | Table 6.3b |
+| Limitations (full list) | everything in Section 8 | 8 |
 
-## New graphics to make (in order of value)
+## Graphics
 
-1. Slide 9: dot plot of macro-F1 with 95% intervals, original vs translation, per language and training text (Table 6.1a).
-2. Slide 10: two 3×3 label-change heatmaps, Czech and Slovenian (Table 6.1d; outline Figure 3, also wanted in the report).
-3. Slide 6: design diagram (original → MT → same model; translate-train), built from `protocol_fold.png`.
-4. Slide 14: forest plot of the ten translate-train − originals differences across representations.
-5. Slide 5: bar chart of major-error rates for the four MT systems with Wilson intervals.
-6. Slide 8: pooled vs per-language bars for Slovenian, with the Neutral shares.
+Made by `report/tools/slide_figures.py` from the committed metrics (`results/figures/slide_*.png`):
+`slide_mt_errors.png` (4), `slide_pooled_trap.png` (6), `slide_accuracy.png` (7), `slide_label_changes.png` (8),
+`slide_robustness.png` (11). Still to make: the design diagram (5), built in PowerPoint around `protocol_fold.png`;
+the RQ2 chart (10) after the clustering rewrite; title and verdict slides (1, 2, 12) as text.
 
-Charts 1, 2 and 4 can be scripted from `results/metrics/` (a `report/tools/slide_figures.py`), so they stay in step
-with the numbers.
+## Timing rehearsal
+
+Run the deck at least twice with a timer. If a run goes over, cut from slides 3, 6 and 11 first; slides 7–9 carry RQ1
+and slide 10 carries RQ2.
