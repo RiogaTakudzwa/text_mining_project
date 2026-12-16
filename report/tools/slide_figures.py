@@ -1,7 +1,8 @@
 """Slide graphics for the 12-minute presentation (report/SLIDES_PLAN.md), drawn from the committed metrics.
 
 Usage: .venv/bin/python report/tools/slide_figures.py
-Writes results/figures/slide_*.png (16:9-friendly, 200 dpi, white background).
+Writes results/figures/slide_*.png (16:9-friendly, 200 dpi, white background), and label_changes.png, the same
+label-change matrices without the slide headline, for report Section 6.1 (outline Figure 3).
 
 Colour carries one meaning across the deck (default palette of the dataviz method, validated with its script):
 the original text is blue, MADLAD's translation orange, NLLB-600M's aqua. Orange and aqua are below 3:1 contrast
@@ -113,7 +114,8 @@ def accuracy():
 
 
 # 3. Label-change matrices ---------------------------------------------------------------------------------------
-def label_changes():
+def label_changes(report: bool = False):
+    """report=True: the same matrices for report Section 6.1 (no slide headline or footnote)."""
     m = pd.read_csv(MET / "classification_change_matrix.csv")
     labels = ["Negative", "Neutral", "Positive"]
     cmap = LinearSegmentedColormap.from_list("blue", BLUE_RAMP)
@@ -147,6 +149,10 @@ def label_changes():
         ax.xaxis.set_label_position("top"); ax.xaxis.tick_top()
         ax.set_title(f"{title}: {into} into Neutral, {out} out of it", fontsize=16, pad=48)
     axes[0].set_ylabel("label on the original", color=TEXT2)
+    if report:
+        fig.tight_layout()
+        save(fig, "label_changes.png")
+        return
     fig.suptitle("Labels change on 17–18% of sentences; only Czech drifts towards Neutral", x=0.01, ha="left",
                  fontsize=19, fontweight="bold", y=1.04)
     fig.text(0.01, -0.02, "Per-language XLM-R trained on originals, same model on both texts. "
@@ -229,5 +235,6 @@ if __name__ == "__main__":
     mt_errors()
     accuracy()
     label_changes()
+    label_changes(report=True)
     robustness()
     pooled_trap()
