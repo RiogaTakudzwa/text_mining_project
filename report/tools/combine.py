@@ -6,7 +6,7 @@ secs = ["3.3_machine_translation.md", "4.3_xlmr.md", "5.1-5.2_protocol_and_leaka
         "6.1_h1_xlmr_and_error_analysis.md", "appendix_b_reproducibility.md"]
 notes = {
  "4.3_xlmr.md": "*The sparse baseline (TF-IDF + logistic regression, D05) is the other half of this section and is not drafted yet.*",
- "6.1_h1_xlmr_and_error_analysis.md": "*The sparse-baseline rows and the combined Tables 2–3 of the outline are still to add (Giorgio). Intervals and McNemar tests come from a scratch script (paired bootstrap over test sentences, 2,000 resamples, seed 0; exact McNemar), to recheck against `metrics_classification.py`.*",
+ "6.1_h1_xlmr_and_error_analysis.md": "*The sparse-baseline rows and the combined Tables 2–3 of the outline are still to add (Giorgio). Intervals and McNemar tests come from `results/metrics/classification_*.csv` (paired bootstrap over test sentences, 2,000 resamples, seed 0; exact McNemar).*",
 }
 figs = {
  "ea_errors_vs_changes.png": "Figure [n]. Share of translations with a major error, among sentences whose label changed and a random sample of unchanged ones (95% Wilson intervals).",
@@ -23,8 +23,8 @@ Marked **[TO FILL]**: content that waits on other parts of the work. Marked Figu
 |---|---|---|---|
 | 3.3 Machine translation | Takudzwa | D02, D12, D14, D16, D18–D20 | figure number |
 | 4.3 Classification models: XLM-R | Takudzwa | D04, D06, D15, D21, D22 | the sparse baseline half (Giorgio); published XLM-R-ParlaSent numbers |
-| 5.1–5.2 Protocol and leakage | Takudzwa | D03, D05, D06, D15 | Figure 2 (one fold, drawn); Giorgio to confirm the sparse pipeline is fitted per fold |
-| 6.1 RQ1: XLM-R results and error analysis | Takudzwa | D22, D23 | sparse rows (Giorgio); 6.1.4 may move to Section 7; intervals to recheck against `metrics_classification.py` |
+| 5.1–5.2 Protocol and leakage | Takudzwa | D03, D05, D06, D15, D25 | 5.2 point 4 to update for D27 (clustering within each fold) |
+| 6.1 RQ1: XLM-R results and error analysis | Takudzwa | D22, D23 | sparse rows (Giorgio); 6.1.4 may move to Section 7; published XLM-R-ParlaSent numbers |
 | Appendix B Reproducibility | Takudzwa | D10, D12, D15, D16, D18, D21 | exact library versions; metrics files; runtimes per profile |
 
 Not drafted yet: 1 Introduction, 2 Related work, 3.1–3.2 and 3.4 Data (Giorgio), 4.1 Preprocessing and 4.4 Clustering (Giorgio), 4.2 Representations (Takudzwa), 5.3 Metrics (Giorgio), 5.4 Implementation details (Takudzwa), 6.2 RQ2 clustering, 7 Discussion, 8 Limitations, 9 Conclusion, Appendix A.
@@ -43,8 +43,20 @@ for f in secs:
     # paragraphs: insert figures after the paragraph that cites them
     text = "\n".join(body)
     paras = re.split(r"\n\s*\n", text)
-    res = []
-    for p in paras:
+    res, skip = [], False
+    for j, p in enumerate(paras):
+        if skip:
+            skip = False
+            continue
+        # a figure placed in the section file: its link is relative to report/sections/, and its caption is the
+        # paragraph after it; convert.js wants one image line whose alt text is the caption
+        m = re.fullmatch(r"!\[[^\]]*\]\(\.\./\.\./([^)]+)\)", p.strip())
+        if m:
+            nxt = paras[j + 1].strip() if j + 1 < len(paras) else ""
+            cap = " ".join(nxt.strip("*").split()) if nxt.startswith("*Figure") else ""
+            res.append(f"![{cap}]({m.group(1)})")
+            skip = bool(cap)
+            continue
         res.append(p)
         for name, cap in figs.items():
             if name in p and not p.startswith("*Figure"):
