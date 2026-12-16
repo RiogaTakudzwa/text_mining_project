@@ -75,11 +75,8 @@ licences from the installed package metadata.*
 | httpx, pydantic, PyYAML | 0.29.0, 2.14.4, 6.0.4 | BSD-3-Clause; MIT; MIT | calls to the local LLM server; structured judge output; configs |
 | LM Studio | desktop application | proprietary, free to use under its terms | serving the three local LLMs |
 
-**AI assistance.** Claude Opus 5.5 (Anthropic), used through Claude Code, read the 20 calibration controls in their
-source language and gave the reference verdicts the judges were compared against (D19, `judge/control_review.csv`). No
-other experimental output comes from it: the fidelity judgments that enter the results are Qwen3.8 27B's.
-**[TO DECIDE (both): whether and how to state the use of Claude Code for writing code and drafting the report, as the
-course rules require.]**
+Where each model ran, with its settings, runtimes and the hardware, is in Section 5.4, which also states how AI
+assistance was used.
 
 ## A.4 What this project redistributes
 
@@ -92,4 +89,3 @@ course rules require.]**
   identifiers, labels and numbers, with no sentence text.
 - **Not redistributed:** the ParlaSent files themselves (the `data` stage downloads them at the pinned revision), model
   weights, and the Stanza cache.
-- **Our code:** **[TO DECIDE (both): the repository has no licence file yet.]**
