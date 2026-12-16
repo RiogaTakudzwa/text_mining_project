@@ -249,6 +249,18 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Caveats:** one judge, which misses some errors (one sentence judged faithful turned "nesvéprávných", "legally incapacitated", into "not arbitrary", and the gloss repeats it); the unchanged baseline is small (±7 points); one MT system; one seed per fold.
 - **Report section:** 6 Results (H1 error analysis), 7 Discussion
 
+### D24: Sparse preprocessing: Stanza once, variants chosen on dev, negations never removed
+- **Status:** decided · **Owner:** Giorgio · **Date:** 2026-12-14
+- **Decision:** `src/preprocess.py` runs Stanza (tokenize, pos, lemma) once on every text the sparse models read (CZ/SL/EN originals and both systems' English translations of every CZ/SL sentence) and caches tokens and lemmas in `data/processed/preprocessed.parquet`. Lowercasing, stop-word removal and lemma-vs-form are applied when the text is built (`make_text`), so variants cost no extra Stanza run. Four variants (`forms`, `lemmas`, `forms_stop`, `lemmas_stop`, `configs/sparse.yaml`) are tried in every fold, with C and class weight, and the best dev macro-F1 labels that fold's test rows. Stop-word lists are spaCy's; **negation words are removed from them** (`NEGATIONS` in preprocess.py, config `keep_negations`).
+- **Why:** the brief asks which preprocessing steps help or hurt; choosing the variant on dev keeps that choice off the test folds, and every variant's own test predictions (`sparse_lr_ablation.csv`) give the ablation table for report 4.1. spaCy's lists contain "ne", "ni", "not", "never", "without", …: removing them would turn "not good" into "good", the kind of change H1 is about.
+- **Report section:** 4.1 Preprocessing, 4.3 Classification models
+
+### D25: Sparse classifier setups (resolves O5)
+- **Status:** decided · **Owner:** Giorgio · **Date:** 2026-12-14
+- **Decision:** TF-IDF word 1–2-grams + char_wb 2–5-grams (min_df 2, sublinear tf), concatenated, fitted on each fold's training rows only; logistic regression with C ∈ {0.1, 0.3, 1, 3, 10} × class_weight ∈ {none, balanced}, chosen on dev macro-F1. One model per language and fold (D05, D15). The EN model trains on the EN subset only, **without** ParlaSent's additional EN test set, so it has the same amount of data as the CZ and SL models (Table 5.1); it scores native EN and the translations of the fold's CZ/SL test rows (`sparse_lr.csv`). **Translate-train (O5) is included:** per language, a model trained on the MADLAD English of the same training rows scores the translations (`sparse_lr-tt-madlad3b.csv`), the sparse counterpart of `xlmr-tt-madlad3b-{cz,sl}`.
+- **Why:** translate-train compares the same sentences and labels in two languages, without the UK-parliament domain shift of the EN model. A sparse model cannot read originals and translations with one vocabulary, so unlike XLM-R it has no "same model, both texts" comparison: κ and McNemar for the sparse side compare the CZ (SL) model on originals with the EN or translate-train model on translations.
+- **Report section:** 4.3 Classification models, 6.1 Results
+
 ---
 
 ## Open: decide before or during M0
@@ -269,7 +281,7 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 ### O4: Comparing with published XLM-R-ParlaSent results (resolved by D21: context only)
 - Published numbers are on the official test split, and the released model was **trained on sentences that are in our CV folds**. **Never run that model on our folds**: that would be leakage. Options: quote published numbers only as context, or also report our XLM-R on the official split for a like-for-like comparison.
 
-### O5: Add a "translate-train" sparse condition? (XLM-R side done in D22; sparse side open)
+### O5: Add a "translate-train" sparse condition? (resolved by D25: yes)
 - Train TF-IDF + LR on the *translated* training folds of CZ/SL and test on the translated test fold. This removes the UK-domain confound in D05, because the same sentences and labels are used and only the language changes. It is not augmentation (D06), because translated and original data are never mixed in one model. Cost: little, since the translations already exist.
 
 ### O6: MT decoding parameters (resolved by D12)
