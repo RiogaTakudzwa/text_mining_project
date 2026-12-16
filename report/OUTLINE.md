@@ -90,8 +90,10 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 - Classification: macro-F1, Cohen's κ between original and MT predictions, label-change matrix, McNemar (paired correctness), bootstrap 95% CIs.
 - Clustering: pair co-assignment, ARI (original vs. MT clusterings), NMI vs. gold, silhouette, stability across seeds.
 - Why each metric fits its question (one sentence each).
-### 5.4 Implementation details
-- Hardware (RTX 5060 Ti 16 GB), library versions, seeds, runtimes.
+### 5.4 Implementation details and tooling
+**Draft:** [sections/5.4_implementation_and_tooling.md](sections/5.4_implementation_and_tooling.md). Both machines, where each
+model ran (MT, judge, XLM-R, LaBSE, Stanza) with settings and runtimes, seeds and determinism, and how AI assistance was
+used. Open: Giorgio's machine, his use of AI tools, the clustering runtime after D27.
 
 ## 6. Results
 ### 6.1 RQ1: Does the sentiment label survive translation?
@@ -124,13 +126,9 @@ translation quality judged by an LLM, not by speakers of the languages (D18); fl
 ## References
 
 ## Appendix A: Resources and licences
-| Resource | Type | Licence | How we used it |
-|---|---|---|---|
-| ParlaSent | dataset | CC BY-SA 4.0 | training and evaluation |
-| xlm-roberta-base | model | _check_ | fine-tuned |
-| nllb-200-distilled-600M | model | _check (CC BY-NC 4.0?)_ | MT inference |
-| LaBSE | model | _check_ | embeddings |
-| Stanza / spaCy models | tools | _check_ | lemmatisation |
+**Draft:** [sections/appendix_a_resources.md](sections/appendix_a_resources.md). Data, pretrained models (licences checked
+on the model cards; NLLB-200 is CC BY-NC 4.0, Stanza's Czech and English pipelines are trained partly on CC BY-NC-SA
+treebanks), software, and what we redistribute.
 
 ## Appendix B: Reproducibility
 **Draft:** [sections/appendix_b_reproducibility.md](sections/appendix_b_reproducibility.md). Waits on XLM-R, metrics and runtimes.
