@@ -6,8 +6,8 @@ secs = ["1_introduction.md", "2_related_work.md", "3.3_machine_translation.md", 
         "6.1_h1_xlmr_and_error_analysis.md", "6.3_representations.md", "8_limitations.md", "references.md",
         "appendix_a_resources.md", "appendix_b_reproducibility.md"]
 notes = {
- "4.3_xlmr.md": "*The sparse baseline (TF-IDF + logistic regression, D05) is the other half of this section and is not drafted yet.*",
- "6.1_h1_xlmr_and_error_analysis.md": "*The sparse-baseline rows and the combined Tables 2–3 of the outline are still to add (Giorgio). Intervals and McNemar tests come from `results/metrics/classification_*.csv` (paired bootstrap over test sentences, 2,000 resamples, seed 0; exact McNemar).*",
+ "4.3_xlmr.md": "*The sparse baseline (TF-IDF + logistic regression, D05) is the other half of this section, in Giorgio's file (#16).*",
+ "6.1_h1_xlmr_and_error_analysis.md": "*The sparse baseline and the combined table (6.1.5–6.1.6) are in Giorgio's file (#16). Intervals and McNemar tests come from `results/metrics/classification_*.csv` (paired bootstrap over test sentences, 2,000 resamples, seed 0; exact McNemar).*",
 }
 figs = {
  "ea_errors_vs_changes.png": "Figure [n]. Share of translations with a major error, among sentences whose label changed and a random sample of unchanged ones (95% Wilson intervals).",
@@ -16,21 +16,27 @@ figs = {
 }
 about = """# About this draft
 
-Seven sections of the report are drafted. This file puts them in report order for one review pass. The repository (`report/sections/`) is the source of truth: changes agreed in review go back into those files, and this file is rebuilt from them.
+This file puts the drafted sections in report order for one review pass. The repository (`report/sections/`) is the source of truth: changes agreed in review go back into those files, and this file is rebuilt from them (`report/tools/combine.py`, then `convert.js`).
 
 Marked **[TO FILL]**: content that waits on other parts of the work. Marked Figure **[n]**: figure numbers, to set once the report's figure list is final. Table numbers follow the section (Table 6.1a, …).
 
-| Section | Writer | Main sources | Still open |
-|---|---|---|---|
-| 3.3 Machine translation | Takudzwa | D02, D12, D14, D16, D18–D20 | figure number |
-| 4.3 Classification models: XLM-R | Takudzwa | D04, D06, D15, D21, D22 | the sparse baseline half (Giorgio); published XLM-R-ParlaSent numbers |
-| 5.1–5.2 Protocol and leakage | Takudzwa | D03, D05, D06, D15, D25 | 5.2 point 4 to update for D27 (clustering within each fold) |
-| 5.4 Implementation details and tooling | Takudzwa | D10, D12, D19–D22, D24 | Giorgio's machine and AI use; clustering runtime after D27 |
-| 6.1 RQ1: XLM-R results and error analysis | Takudzwa | D22, D23 | sparse rows (Giorgio); 6.1.4 may move to Section 7; published XLM-R-ParlaSent numbers |
-| Appendix A Resources and licences | Takudzwa | D12, D19, D20, D24, O7 | – |
-| Appendix B Reproducibility | Takudzwa | D10, D12, D15, D16, D18, D21 | exact library versions; metrics files; runtimes per profile |
+| Section | Writer | Still open |
+|---|---|---|
+| 1 Introduction | Takudzwa | the RQ2 contribution (after the 6.2 rewrite) |
+| 2 Related work | Takudzwa | a clustering paragraph, if needed (Giorgio) |
+| 3.3 Machine translation | Takudzwa | figure numbers |
+| 4.2 Representations | Takudzwa | – |
+| 4.3 Classification models: XLM-R | Takudzwa | the sparse-baseline half is in Giorgio's file (#16) |
+| 5.1–5.2 Protocol and leakage | Takudzwa | 5.2 point 4 to update for D27 |
+| 5.4 Implementation details and tooling | Takudzwa | Giorgio's machine and AI use; clustering runtime after D27 |
+| 6.1 RQ1: XLM-R results and error analysis | Takudzwa | 6.1.4 may move to Section 7; second-seed noise floor |
+| 6.3 Representations compared | Takudzwa | review by Giorgio |
+| 8 Limitations | Takudzwa | clustering items (Giorgio) |
+| References | Takudzwa | clustering references (Giorgio) |
+| Appendix A Resources and licences | Takudzwa | – |
+| Appendix B Reproducibility | Takudzwa | exact library versions; runtimes per profile |
 
-Not drafted yet: 1 Introduction, 2 Related work, 3.1–3.2 and 3.4 Data (Giorgio), 4.1 Preprocessing and 4.4 Clustering (Giorgio), 4.2 Representations (Takudzwa), 5.3 Metrics (Giorgio), 6.2 RQ2 clustering, 7 Discussion, 8 Limitations, 9 Conclusion.
+In Giorgio's open pull request (#16), not in this file yet: 3.1–3.2 and 3.4 Data, 4.1 Preprocessing, the sparse half of 4.3, 4.4 Clustering, 5.3 Metrics, 6.1.5–6.1.6 (sparse baseline), 6.2 RQ2 clustering. Not drafted yet: 7 Discussion, 9 Conclusion, Abstract (after the 6.2 rewrite).
 """
 parts = [about]
 for f in secs:
