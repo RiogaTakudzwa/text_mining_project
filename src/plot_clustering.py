@@ -11,10 +11,19 @@ cl_structure_by_k   how much cluster structure each space has (silhouette) and h
                     with clearly better separation, and only XLM-R's clusters follow sentiment.
 cl_dendrograms      Ward dendrogram of the Czech originals in each space, top 30 merges. A large jump in merge
                     height near the top would mark a natural number of clusters.
+cl_umap             UMAP of the joint spaces (LaBSE, XLM-R; rows) for Czech and Slovenian (columns): originals and
+                    their MADLAD translations of fold 0, coloured by gold label, with 150 random (original,
+                    translation) pairs joined by a line. Short lines = the pair stays together (Figure 4 of the
+                    outline). One fold only: XLM-R's out-of-fold vectors come from five fold models whose spaces don't
+                    line up, and all folds together show five islands, one per model (D27).
 """
 from __future__ import annotations
 
 from src.common import Paths, load_config
+
+# Gold labels, as in the audit figures (red / grey / blue)
+LABEL_COLORS = {0: "#d63c3c", 1: "#b5b5b5", 2: "#2672c9"}
+LABEL_NAMES = {0: "Negative", 1: "Neutral", 2: "Positive"}
 
 # Default validated categorical slots 1-3 (dataviz reference palette), fixed per space, never by rank
 COLORS = {"labse": "#257de0", "xlmr_oof": "#f47230", "tfidf_svd": "#00b894"}
@@ -67,7 +76,7 @@ def main(config_path: str, smoke: bool = False) -> None:
     axes[0].set_ylabel("pairs in the same cluster\n(0 = chance, 1 = all)", color=INK_2, fontsize=9)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=8.5, labelcolor=INK)
-    fig.suptitle("Original and translation in the same cluster, by k (k-means, joint fits; band = range over 5 seeds)",
+    fig.suptitle("Original and translation in the same cluster, by k (k-means, joint fits; band = range over 5 folds x 5 seeds)",
                  color=INK, fontsize=10.5, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0.08, 1, 0.95))
     fig.savefig(out / "cl_coassign_by_k.png", dpi=200)
@@ -123,7 +132,65 @@ def main(config_path: str, smoke: bool = False) -> None:
         fig.tight_layout(rect=(0, 0, 1, 0.93))
         fig.savefig(out / "cl_dendrograms.png", dpi=200)
         plt.close(fig)
-    print(f"plot_clustering: wrote figures to {out} (dendrograms: {', '.join(spaces) or 'no embeddings found'})")
+    # 4. UMAP of the joint spaces ---------------------------------------------------------------------------
+    import umap
+
+    from src.common import LABEL2ID
+
+    folds = pd.read_csv(paths.folds)
+    fold_of = folds[folds["role"] == "test"].set_index("uid")["fold"].to_dict()
+    table = pd.read_parquet(paths.table)
+    gold = {u: int(l) if not isinstance(l, str) else LABEL2ID[l] for u, l in zip(table["uid"], table["label"])}
+    panels = [(sp, lang) for sp in ("labse", "xlmr_oof") for lang in ("CZ", "SL")
+              if (paths.results / "embeddings" / sp / f"{lang}_orig.npz").exists()
+              and (paths.results / "embeddings" / sp / f"{lang}_mt-madlad3b.npz").exists()]
+    if panels:
+        rows_ = sorted({sp for sp, _ in panels}, key=["labse", "xlmr_oof"].index)
+        fig, axes = plt.subplots(len(rows_), 2, figsize=(9, 4.2 * len(rows_)), squeeze=False)
+        rng = np.random.default_rng(0)
+        for ax in axes.ravel():
+            ax.set_axis_off()
+        for sp, lang in panels:
+            ax = axes[rows_.index(sp), ("CZ", "SL").index(lang)]
+            o = np.load(paths.results / "embeddings" / sp / f"{lang}_orig.npz", allow_pickle=True)
+            t = np.load(paths.results / "embeddings" / sp / f"{lang}_mt-madlad3b.npz", allow_pickle=True)
+            uids = o["uids"].astype(str)
+            assert (uids == t["uids"].astype(str)).all(), "originals and translations must be in the same order"
+            in_fold = np.array([fold_of.get(u, -1) == 0 for u in uids])
+            uids = uids[in_fold]
+            X = np.vstack([o["X"][in_fold], t["X"][in_fold]]).astype(np.float32)
+            Z = umap.UMAP(n_neighbors=15, min_dist=0.1, metric="cosine", random_state=0,
+                          compatibility_layout=True).fit_transform(X)
+            n = len(uids)
+            y = np.array([gold[u] for u in uids])
+            for i in rng.choice(n, size=min(150, n), replace=False):
+                ax.plot([Z[i, 0], Z[n + i, 0]], [Z[i, 1], Z[n + i, 1]], color=INK, linewidth=0.5, alpha=0.5)
+            for lab in (1, 0, 2):  # Neutral first, so the rarer classes are drawn on top
+                m = y == lab
+                ax.scatter(Z[:n][m, 0], Z[:n][m, 1], s=5, color=LABEL_COLORS[lab], alpha=0.7, linewidths=0)
+                ax.scatter(Z[n:][m, 0], Z[n:][m, 1], s=9, facecolors="none", edgecolors=LABEL_COLORS[lab],
+                           linewidths=0.5, alpha=0.7)
+            ax.set_title(f"{NAMES[sp]}, {'Czech' if lang == 'CZ' else 'Slovenian'}", color=INK, fontsize=10, loc="left")
+            ax.set_axis_on()
+            ax.set_xticks([])
+            ax.set_yticks([])
+            for side in ax.spines.values():
+                side.set_color(GRID)
+        from matplotlib.lines import Line2D
+
+        handles = [Line2D([], [], marker="o", linestyle="", color=LABEL_COLORS[k], label=LABEL_NAMES[k]) for k in (0, 1, 2)]
+        handles += [Line2D([], [], marker="o", linestyle="", color=INK_2, label="original (filled)"),
+                    Line2D([], [], marker="o", linestyle="", markerfacecolor="none", color=INK_2,
+                           label="MADLAD translation (hollow)"),
+                    Line2D([], [], color=INK, linewidth=0.8, label="150 random pairs")]
+        fig.legend(handles=handles, loc="lower center", ncol=6, frameon=False, fontsize=8.5, labelcolor=INK)
+        fig.suptitle("UMAP of the joint spaces, fold 0: originals and their translations (gold labels)", color=INK,
+                     fontsize=10.5, x=0.01, ha="left")
+        fig.tight_layout(rect=(0, 0.04, 1, 0.97))
+        fig.savefig(out / "cl_umap.png", dpi=200)
+        plt.close(fig)
+    print(f"plot_clustering: wrote figures to {out} (dendrograms: {', '.join(spaces) or 'no embeddings found'}; "
+          f"UMAP panels: {len(panels)})")
 
 
 if __name__ == "__main__":

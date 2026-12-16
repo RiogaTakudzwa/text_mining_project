@@ -41,6 +41,7 @@ clustering:
   algos: [kmeans, hdbscan]
   main_k: 3                  # D07; the summary on screen shows this k
   silhouette: true           # cosine silhouette of every clustering (needs results/embeddings/<space>/)
-  retrieval_spaces: [labse, xlmr_oof]
+  retrieval_spaces: [labse, xlmr_oof]   # k-free H3 check: is the own translation the nearest one? (shared spaces only)
+  retrieval_within_fold: true           # candidates = translations of the same fold (D27)
   # are the pairs split in the XLM-R space the ones whose label changes? (pooled model: the same model made both)
-  label_change_link: {space: xlmr_oof, predictions: xlmr}   # k-free H3 check: is the own translation the nearest one? (shared spaces only)
+  label_change_link: {space: xlmr_oof, predictions: xlmr}

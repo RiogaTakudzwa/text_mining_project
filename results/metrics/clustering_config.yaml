@@ -11,6 +11,7 @@ clustering:
   retrieval_spaces:
   - labse
   - xlmr_oof
+  retrieval_within_fold: true
   label_change_link:
     space: xlmr_oof
     predictions: xlmr

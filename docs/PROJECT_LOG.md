@@ -69,7 +69,13 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 **For you (Takudzwa), 6.1**
 - Table 3 of the outline (κ, McNemar) is XLM-R only, as 5.3 says; I didn't add sparse rows to it. Your 6.1 header still says the sparse rows are to add: they are in the new file.
 
-**Next:** UMAP figure for 6.2; then together: introduction, discussion, limitations, conclusion, abstract.
+- **Problem found with the UMAP figure (D27):** the out-of-fold XLM-R vectors form five islands, one per fold model, because the five fine-tuned models' spaces don't line up. Clustering all folds at once partly recovered the folds (CZ k = 10: NMI with fold 0.52, with gold 0.19) and inflated XLM-R's co-assignment. k-means now runs within each fold, in every space; retrieval compares within the fold. For XLM-R this changes the picture: co-assignment falls with k (CZ 0.70 → 0.37, SL 0.44 → 0.14) instead of staying flat, so the H3 conclusion gets stronger, but **6.2's numbers are out of date** (marked at the top of the section) until the rerun with LaBSE. Retrieval is unchanged.
+- **UMAP figure** `cl_umap.png` (Figure 4 of the outline): fold 0, LaBSE and XLM-R, Czech and Slovenian, gold colours, 150 pairs linked.
+
+**For you (Takudzwa)**
+- D27 affects how the XLM-R OOF embeddings can be used: vectors from different fold models shouldn't be compared directly (also relevant if you use them anywhere else).
+
+**Next:** rerun `cluster`, `metrics_clustering`, `plot_clustering`; rewrite 6.2 (and the k-means parts of 4.4) with the per-fold numbers. Then together: introduction, discussion, limitations, conclusion, abstract.
 
 ## 2026-12-14 · Giorgio
 

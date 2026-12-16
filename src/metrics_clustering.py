@@ -35,9 +35,10 @@ clusters, against the pairs whose label stays the same:
   split_if_label_changed, split_if_label_same, split_share_label_changed (share of split pairs whose label changed)
 
 Outputs
-  clustering_runs.csv    one row per run: space, algo, lang, variant, fit, k, seed, metric, value
-  clustering_scores.csv  summary over seeds: experiment (<space>_<algo>), lang, variant, fit, k, metric,
-                         value (mean over seeds), ci_low / ci_high (lowest / highest seed: a range, not a CI)
+  clustering_runs.csv    one row per run: space, algo, lang, variant, fit, k, seed, fold, metric, value
+  clustering_scores.csv  summary over folds and seeds: experiment (<space>_<algo>), lang, variant, fit, k, metric,
+                         value (mean over the 5 folds x 5 seeds), ci_low / ci_high (lowest / highest run: a range,
+                         not a CI). k-means runs within each fold (D27, cluster.py).
 
 Caveat for the report (PROJECT.md 3.3): in the XLM-R space the vectors come from a sentiment classifier
 (the pooled model, D21), so high NMI against gold there partly reproduces the classifier's own labels.
@@ -84,7 +85,7 @@ def main(config_path: str, smoke: bool = False) -> None:
     gold = {u: int(l) if not isinstance(l, str) else LABEL2ID[l] for u, l in zip(table["uid"], table["label"])}
 
     runs = []
-    degenerate = set()  # (space, algo, fit, lang, variant, seed) with fewer than 2 real clusters
+    degenerate = set()  # (space, algo, fit, lang, variant, seed, fold) with fewer than 2 real clusters
     for space in cfg["spaces"]:
         emb_cache = {}
 
@@ -98,36 +99,39 @@ def main(config_path: str, smoke: bool = False) -> None:
             if not path.exists():
                 continue
             df = pd.read_csv(path)
+            if "fold" not in df:  # files written before per-fold clustering (D27)
+                df["fold"] = -1
             df["gold"] = df["uid"].map(gold)
             base = {"space": space, "algo": algo}
 
-            def add(lang, variant, fit, k, seed, metric, value):
+            def add(lang, variant, fit, k, seed, metric, value, fold=-1):
                 runs.append({**base, "lang": lang, "variant": variant, "fit": fit, "k": k, "seed": seed,
-                             "metric": metric, "value": float(value)})
+                             "fold": fold, "metric": metric, "value": float(value)})
 
-            # HDBSCAN finds its own k per set; group by the set, not by k
-            group_keys = ["fit", "lang", "seed"] + (["k"] if algo == "kmeans" else [])
+            # one clustering = one (fit, lang, seed, fold[, k]); HDBSCAN finds its own k per set, so no k there
+            group_keys = ["fit", "lang", "seed", "fold"] + (["k"] if algo == "kmeans" else [])
             for keys, g in df.groupby(group_keys):
-                fit, lang, seed = keys[0], keys[1], keys[2]
+                fit, lang, seed, fold = keys[0], keys[1], keys[2], keys[3]
                 parts = dict(tuple(g.groupby("variant")))
                 for variant, d in parts.items():
                     k = int(d["k"].iloc[0])
                     if algo == "hdbscan":
-                        add(lang, variant, fit, k, seed, "n_clusters", k)
-                        add(lang, variant, fit, k, seed, "noise_share", np.mean(d["cluster"] == -1))
+                        add(lang, variant, fit, k, seed, "n_clusters", k, fold)
+                        add(lang, variant, fit, k, seed, "noise_share", np.mean(d["cluster"] == -1), fold)
                     if d.loc[d["cluster"] >= 0, "cluster"].nunique() < 2:  # all noise, or one cluster
-                        degenerate.add((space, algo, fit, lang, variant, seed))
+                        degenerate.add((space, algo, fit, lang, variant, seed, fold))
                         print(f"    WARNING {space}_{algo} {lang} {variant} {fit} seed {seed}: fewer than 2 clusters "
                               "(degenerate); no NMI, ARI or silhouette")
                         continue
-                    add(lang, variant, fit, k, seed, "nmi_gold", normalized_mutual_info_score(d["gold"], d["cluster"]))
+                    add(lang, variant, fit, k, seed, "nmi_gold", normalized_mutual_info_score(d["gold"], d["cluster"]),
+                        fold)
                     if cfg.get("silhouette") and fit == "separate":
                         e = emb(lang, variant)
                         dc = d[d["cluster"] >= 0]  # HDBSCAN noise has no cluster to be cohesive with
                         if e is not None and dc["cluster"].nunique() > 1:
                             X = np.stack([e[u] for u in dc["uid"]])
                             add(lang, variant, fit, k, seed, "silhouette",
-                                silhouette_score(X, dc["cluster"], metric="cosine"))
+                                silhouette_score(X, dc["cluster"], metric="cosine"), fold)
                 if fit.startswith("joint:"):
                     mt = fit.split(":", 1)[1]
                     own = [v for v in parts if v != mt][0]
@@ -135,10 +139,11 @@ def main(config_path: str, smoke: bool = False) -> None:
                                                               suffixes=("_o", "_m"))
                     obs, chance = coassignment(m["cluster_o"], m["cluster_m"])
                     k = int(parts[mt]["k"].iloc[0])
-                    add(lang, mt, fit, k, seed, "coassign", obs)
-                    add(lang, mt, fit, k, seed, "coassign_chance", chance)
-                    add(lang, mt, fit, k, seed, "coassign_kappa", (obs - chance) / (1 - chance) if chance < 1 else np.nan)
-                    add(lang, mt, fit, k, seed, "ari_orig_mt", adjusted_rand_score(m["cluster_o"], m["cluster_m"]))
+                    add(lang, mt, fit, k, seed, "coassign", obs, fold)
+                    add(lang, mt, fit, k, seed, "coassign_chance", chance, fold)
+                    add(lang, mt, fit, k, seed, "coassign_kappa",
+                        (obs - chance) / (1 - chance) if chance < 1 else np.nan, fold)
+                    add(lang, mt, fit, k, seed, "ari_orig_mt", adjusted_rand_score(m["cluster_o"], m["cluster_m"]), fold)
 
             # separate fits: originals' clustering vs each translation's clustering (same k and seed)
             sep = df[df["fit"] == "separate"]
@@ -150,32 +155,35 @@ def main(config_path: str, smoke: bool = False) -> None:
                 o = s[s["variant"] == own]
                 for mt in sorted(set(s["variant"]) - {own}):
                     t = s[s["variant"] == mt]
-                    on = ["uid", "seed"] + (["k"] if algo == "kmeans" else [])
+                    on = ["uid", "seed", "fold"] + (["k"] if algo == "kmeans" else [])
                     m = o.merge(t, on=on, suffixes=("_o", "_m"))
                     for keys, g in m.groupby(on[1:]):
-                        seed = keys if algo == "hdbscan" else keys[0]
-                        seed = seed[0] if isinstance(seed, tuple) else seed
-                        if {(space, algo, "separate", lang, own, seed), (space, algo, "separate", lang, mt, seed)} & degenerate:
+                        seed, fold = keys[0], keys[1]
+                        if {(space, algo, "separate", lang, own, seed, fold),
+                                (space, algo, "separate", lang, mt, seed, fold)} & degenerate:
                             continue
                         k = int(g["k"].iloc[0]) if algo == "kmeans" else int(g["k_m"].iloc[0])
                         add(lang, mt, "separate", k, seed, "ari_orig_mt",
-                            adjusted_rand_score(g["cluster_o"], g["cluster_m"]))
+                            adjusted_rand_score(g["cluster_o"], g["cluster_m"]), fold)
 
             # seed stability (k-means): mean ARI over pairs of seeds, same fit, set and k
             if algo == "kmeans":
-                for (fit, lang, variant, k), g in df.groupby(["fit", "lang", "variant", "k"]):
+                for (fit, lang, variant, k, fold), g in df.groupby(["fit", "lang", "variant", "k", "fold"]):
                     by_seed = {s: d.sort_values("uid")["cluster"].to_numpy() for s, d in g.groupby("seed")}
                     pairs = list(itertools.combinations(sorted(by_seed), 2))
                     if pairs:
                         add(lang, variant, fit, k, -1, "seed_stability",
-                            np.mean([adjusted_rand_score(by_seed[a], by_seed[b]) for a, b in pairs]))
+                            np.mean([adjusted_rand_score(by_seed[a], by_seed[b]) for a, b in pairs]), fold)
             print(f"  {space}_{algo}: {len(df)} assignments  ({time.perf_counter() - t0:.0f}s)", flush=True)
 
     link = cfg.get("label_change_link")
     if link and paths.clusters(link["space"], "kmeans").exists() and paths.predictions(link["predictions"]).exists():
         c = pd.read_csv(paths.clusters(link["space"], "kmeans"))
+        if "fold" not in c:
+            c["fold"] = -1
         pr = pd.read_csv(paths.predictions(link["predictions"])).set_index(["uid", "variant"])["pred"]
-        for (fit, lang, k, seed), g in c[c["fit"].str.startswith("joint:")].groupby(["fit", "lang", "k", "seed"]):
+        for (fit, lang, k, seed, fold), g in c[c["fit"].str.startswith("joint:")].groupby(
+                ["fit", "lang", "k", "seed", "fold"]):
             mt = fit.split(":", 1)[1]
             o = g[g["variant"] != mt].set_index("uid")["cluster"]
             t = g[g["variant"] == mt].set_index("uid")["cluster"].reindex(o.index)
@@ -183,12 +191,14 @@ def main(config_path: str, smoke: bool = False) -> None:
             changed = np.array([pr.get((u, own)) != pr.get((u, mt)) for u in o.index])
             split = (o != t).to_numpy()
             base = {"space": link["space"], "algo": "kmeans", "lang": lang, "variant": mt, "fit": fit, "k": k,
-                    "seed": seed}
+                    "seed": seed, "fold": fold}
             runs.append({**base, "metric": "split_if_label_changed", "value": float(split[changed].mean())})
             runs.append({**base, "metric": "split_if_label_same", "value": float(split[~changed].mean())})
             runs.append({**base, "metric": "split_share_label_changed", "value": float(changed[split].mean())})
         print(f"  label-change link: {link['space']} clusters vs {link['predictions']} predictions", flush=True)
 
+    folds_df = pd.read_csv(paths.folds)
+    fold_of = folds_df[folds_df["role"] == "test"].set_index("uid")["fold"]
     for space in cfg.get("retrieval_spaces", []):
         for lang in ("CZ", "SL"):
             orig = load_embeddings(paths, space, lang, "orig")
@@ -196,17 +206,24 @@ def main(config_path: str, smoke: bool = False) -> None:
                 continue
             for mt in sorted(p.stem.split("_", 1)[1] for p in (paths.results / "embeddings" / space).glob(f"{lang}_mt-*.npz")):
                 trans = load_embeddings(paths, space, lang, mt)
-                uids = sorted(set(orig) & set(trans))
-                A = np.stack([orig[u] for u in uids])
-                B = np.stack([trans[u] for u in uids])
-                sim = A @ B.T  # cosine: rows are L2-normalised
-                rank = 1 + (sim > np.diag(sim)[:, None]).sum(1)  # rank of the own translation among all translations
+                uids = np.array(sorted(set(orig) & set(trans)))
+                # candidates: the translations of the same fold (D27), so XLM-R vectors from different fold models
+                # are never compared; for LaBSE (one model) this only makes the candidate set smaller
+                groups = (fold_of.reindex(uids).to_numpy() if cfg.get("retrieval_within_fold") and fold_of is not None
+                          else np.zeros(len(uids), dtype=int))
+                rank = np.empty(len(uids), dtype=int)
+                for gval in np.unique(groups):
+                    idx = np.where(groups == gval)[0]
+                    A = np.stack([orig[u] for u in uids[idx]])
+                    B = np.stack([trans[u] for u in uids[idx]])
+                    sim = A @ B.T  # cosine: rows are L2-normalised
+                    rank[idx] = 1 + (sim > np.diag(sim)[:, None]).sum(1)  # rank of the own translation
                 base = {"space": space, "algo": "retrieval", "lang": lang, "variant": mt, "fit": "joint:" + mt,
-                        "k": 0, "seed": 0}
+                        "k": 0, "seed": 0, "fold": -1}
                 runs.append({**base, "metric": "pair_top1", "value": float(np.mean(rank == 1))})
                 runs.append({**base, "metric": "pair_median_rank", "value": float(np.median(rank))})
                 print(f"  {space} retrieval {lang} {mt}: own translation nearest for {np.mean(rank == 1):.1%}, "
-                      f"median rank {np.median(rank):.0f} of {len(uids)}", flush=True)
+                      f"median rank {np.median(rank):.0f} of about {len(uids) // len(np.unique(groups))}", flush=True)
 
     if not runs:
         raise RuntimeError("no cluster files found: run the cluster stage first")

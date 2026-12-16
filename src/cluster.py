@@ -19,9 +19,16 @@ dimensions (config `hdbscan.umap`): on the raw 768-dimensional LaBSE vectors it 
 
 `--hdbscan-only` reruns HDBSCAN without redoing k-means (which takes most of the time).
 
+k-means runs within each fold (config `per_fold`, D27): the out-of-fold XLM-R vectors come from five different fold
+models, each with its own geometry, so a clustering of all sentences at once partly recovers the folds instead of the
+content (on Czech originals at k = 10, NMI with the fold 0.52 against 0.19 with gold). Within one fold every vector comes
+from one model. The same is done in every space so that the spaces are compared on equal terms (about 515 originals and
+515 translations per fold and language).
+
 Output: results/clusters/<space>_kmeans.csv and <space>_hdbscan.csv with columns
-    uid, lang, variant, fit, k, seed, cluster
-(WORKPLAN §3, plus `fit`; HDBSCAN rows have k = number of clusters found and seed = 0).
+    uid, lang, variant, fit, fold, k, seed, cluster
+(WORKPLAN §3, plus `fit` and `fold`; fold = -1 when all sentences are clustered together, as HDBSCAN does;
+HDBSCAN rows have k = number of clusters found and seed = 0).
 """
 from __future__ import annotations
 
@@ -90,20 +97,30 @@ def main(config_path: str, smoke: bool = False, hdbscan_only: bool = False) -> N
                     if (lang, own) in sets and (lang, f"mt-{s}") in sets:
                         fits.append((lang, f"mt-{s}", f"joint:mt-{s}", [(lang, own), (lang, f"mt-{s}")]))
 
+        fold_of = None
+        if cfg.get("per_fold"):
+            folds = pd.read_csv(paths.folds)
+            fold_of = folds[folds["role"] == "test"].set_index("uid")["fold"]
+
         rows = []
         for lang, _, fit, members in ([] if hdbscan_only else fits):
-            X = np.vstack([sets[m][1] for m in members])
-            uids = np.concatenate([sets[m][0] for m in members])
-            variants = np.concatenate([[m[1]] * len(sets[m][0]) for m in members])
-            for k in km["k"]:
-                if k >= len(X):
-                    continue
-                for seed in km["seeds"]:
-                    labels = run_kmeans(X, k, seed, km["n_init"])
-                    rows.append(pd.DataFrame({"uid": uids, "lang": lang, "variant": variants, "fit": fit,
-                                              "k": k, "seed": seed, "cluster": labels}))
-            print(f"  {space:9} {lang} {fit:18} {'+'.join(m[1] for m in members):24} n={len(X):5}  "
-                  f"({time.perf_counter() - t0:.0f}s)", flush=True)
+            X_all = np.vstack([sets[m][1] for m in members])
+            uids_all = np.concatenate([sets[m][0] for m in members])
+            variants_all = np.concatenate([[m[1]] * len(sets[m][0]) for m in members])
+            fold_all = (fold_of.reindex(uids_all).to_numpy() if fold_of is not None
+                        else np.full(len(uids_all), -1))
+            for fold in sorted(set(fold_all)):
+                sel = fold_all == fold
+                X, uids, variants = X_all[sel], uids_all[sel], variants_all[sel]
+                for k in km["k"]:
+                    if k >= len(X):
+                        continue
+                    for seed in km["seeds"]:
+                        labels = run_kmeans(X, k, seed, km["n_init"])
+                        rows.append(pd.DataFrame({"uid": uids, "lang": lang, "variant": variants, "fit": fit,
+                                                  "fold": int(fold), "k": k, "seed": seed, "cluster": labels}))
+            print(f"  {space:9} {lang} {fit:18} {'+'.join(m[1] for m in members):24} n={len(X_all):5}"
+                  f"{' in 5 folds' if fold_of is not None else ''}  ({time.perf_counter() - t0:.0f}s)", flush=True)
         if rows:
             df = pd.concat(rows, ignore_index=True)
             df.to_csv(paths.clusters(space, "kmeans"), index=False)
@@ -120,7 +137,7 @@ def main(config_path: str, smoke: bool = False, hdbscan_only: bool = False) -> N
                                  copy=True).fit_predict(Z)
                 n_clusters = len(set(labels) - {-1})
                 rows.append(pd.DataFrame({"uid": uids, "lang": lang, "variant": v, "fit": "separate",
-                                          "k": n_clusters, "seed": 0, "cluster": labels}))
+                                          "fold": -1, "k": n_clusters, "seed": 0, "cluster": labels}))
                 print(f"  {space:9} {lang} hdbscan {v:12} {n_clusters} clusters, "
                       f"{np.mean(labels == -1):.0%} noise", flush=True)
             df = pd.concat(rows, ignore_index=True)

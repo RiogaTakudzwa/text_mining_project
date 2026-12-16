@@ -7,6 +7,10 @@ originals: {CZ: orig, SL: orig, EN: native}
 translated_langs: [CZ, SL]
 mt_systems: [madlad3b, nllb600m]
 
+# k-means within each fold (D27): XLM-R's out-of-fold vectors come from five fold models with different geometries,
+# so clustering all sentences at once partly recovers the folds. Done in every space, to compare like with like.
+per_fold: true
+
 kmeans:
   k: [3, 5, 10, 20]          # k = 3 is the main setting (D07)
   seeds: [0, 1, 2, 3, 4]     # stability across seeds
