@@ -20,6 +20,22 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 ---
 
+## 2026-12-16 · Takudzwa
+
+**Done**
+- Merged #17 (4.3/6.1 fixes: English Neutral share, 6.1 intervals now from `metrics_classification`), #18 (Figure 2, the fold diagram, `report/tools/fold_diagram.py`), #19 (Appendix A resources and licences; 5.4 implementation and tooling).
+- **Published-baseline check (D28)**, branch `feat/xlmr-published`: `src/xlmr_published.py`, `configs/xlmr_published.yaml`, stage `xlmr_published` (heavy; `reproduce` reads the committed outputs). XLM-R-base as a regressor, as in the ParlaSent paper, 5 seeds, 25 min. It **replicates** the paper: BCS-addtest R² 0.489 ± 0.017 (published 0.500), EN-addtest 0.553 ± 0.008 (0.561). Written up as Table 4.3c and a paragraph in 6.1.1.
+
+**Decided:** D28: published-baseline comparison with the paper's own setup (amends D21/O4).
+
+**For you (Giorgio)**
+- 5.4 has three **[TO FILL]** items for you: your machine (Table 5.4a), your AI-tool use, and the clustering runtime after D27.
+- The new published-baseline table is **Table 4.3c** (in my 4.3 file), so 6.1's table letters are unchanged and your 6.1f/6.1g still follow on.
+
+**Next:** 4.2 after your D27 rewrite; Introduction, Related work, Limitations (classification side).
+
+---
+
 ## 2026-12-14 · Giorgio
 
 **Done**

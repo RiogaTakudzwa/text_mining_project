@@ -261,6 +261,15 @@ Add an entry in the same PR as the change. Never delete an entry: if we change o
 - **Why:** translate-train compares the same sentences and labels in two languages, without the UK-parliament domain shift of the EN model. A sparse model cannot read originals and translations with one vocabulary, so unlike XLM-R it has no "same model, both texts" comparison: κ and McNemar for the sparse side compare the CZ (SL) model on originals with the EN or translate-train model on translations.
 - **Report section:** 4.3 Classification models, 6.1 Results
 
+### D28: A published-baseline comparison: XLM-R-base set up as in the ParlaSent paper (amends D21/O4)
+- **Status:** decided · **Owner:** Takudzwa · **Date:** 2026-12-16 · **Classical track: FYI** (new stage and files; nothing you read changes)
+- **Finding:** the ParlaSent paper (Mochtak, Rupnik & Ljubešić, 2023, §4) reports no macro-F1. Every model is a regressor on the six-level label (0–5), scored by R² and MAE, mean of five runs. Its Table 3 includes XLM-R-base: trained on all 2,600 sentences of each of the five subsets (13,000; lr 8e-6, batch 32, 4 epochs), tested on the two additional test sets: BCS R² 0.500, MAE 0.868; EN R² 0.561, MAE 0.808. Table 5 reports ParlaSent's own split (train on the train splits, test on the 366-sentence test splits) only for the larger XLM-R-parla.
+- **Decision:** `src/xlmr_published.py` (`configs/xlmr_published.yaml`) runs XLM-R-base in that setup, five seeds: `replication` (Table 3, like for like) and `official_split` (train splits → each subset's test split). Text is `sentence_raw`, as published. Settings the paper doesn't state (warmup, weight decay, clipping, max length) are ours (D21); no dev selection, the model after epoch 4 is scored. The score is also mapped to three classes as on the released model's card (round, clip, 0–1 Negative, 2–3 Neutral, 4–5 Positive) for a macro-F1. Outputs: `results/metrics/xlmr_published.csv`, `results/predictions/xlmr_published.csv`.
+- **Why:** the brief credits comparing "against published baselines/systems evaluated on the same benchmark". Our cross-validated numbers can't be compared with the paper's; the same model, data, task and metric can. If our pipeline reproduces the published XLM-R-base numbers, our fine-tuning is sound.
+- **Result (2026-12-16):** replicated. BCS-addtest R² 0.489 ± 0.017 (published 0.500), MAE 0.875 (0.868); EN-addtest R² 0.553 ± 0.008 (0.561), MAE 0.815 (0.808). Official split R² CZ 0.493, SL 0.300, EN 0.689, SK 0.600, BCS 0.619: 0.05–0.12 below the paper's XLM-R-parla, SL 0.22. 25 min on the RTX 5060 Ti. Report: Table 4.3c, 6.1.1.
+- **Caveats:** these models train on sentences that are in our test folds, so they never enter H1. Regression with mapped classes is not our classifier; the 3-class macro-F1 is only a bridge.
+- **Report section:** 4.3 Classification models, 6.1 Results
+
 ---
 
 ## Open: decide before or during M0

@@ -64,6 +64,8 @@ STAGES = [
           committed_outputs=("results/predictions/xlmr-tt-madlad3b.csv",)),
     Stage("classify_xlmr_tt_all", "configs/xlmr_tt_madlad3b_all.yaml", "neural", heavy=True, script="classify_xlmr",
           committed_outputs=("results/predictions/xlmr-tt-madlad3b-all.csv",)),
+    Stage("xlmr_published", "configs/xlmr_published.yaml", "neural", heavy=True,   # published-baseline comparison (D28)
+          committed_outputs=("results/metrics/xlmr_published.csv", "results/predictions/xlmr_published.csv")),
     Stage("label_changes", "configs/label_changes.yaml", "neural"),   # H1 error analysis input (D23)
     Stage("embed", "configs/embed.yaml", "neural"),
     Stage("embed_sparse", "configs/embed_sparse.yaml", "classical"),
