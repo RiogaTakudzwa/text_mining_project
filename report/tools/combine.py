@@ -2,43 +2,59 @@
 import re, sys
 from pathlib import Path
 root = Path(sys.argv[1]); out = Path(sys.argv[2])
-secs = ["1_introduction.md", "2_related_work.md", "3.3_machine_translation.md", "4.2_representations.md", "4.3_xlmr.md", "5.1-5.2_protocol_and_leakage.md", "5.4_implementation_and_tooling.md",
-        "6.1_h1_xlmr_and_error_analysis.md", "6.3_representations.md", "8_limitations.md", "references.md",
+secs = ["0_abstract.md", "1_introduction.md", "2_related_work.md",
+        "3.1-3.2_data.md", "3.3_machine_translation.md", "3.4_exploratory_analysis.md",
+        "4.1_preprocessing.md", "4.2_representations.md", "4.3_sparse_baseline.md", "4.3_xlmr.md", "4.4_clustering.md",
+        "5.1-5.2_protocol_and_leakage.md", "5.3_metrics.md", "5.4_implementation_and_tooling.md",
+        "6.1_h1_xlmr_and_error_analysis.md", "6.1_sparse_and_summary.md", "6.2_rq2_clustering.md",
+        "6.3_representations.md", "7_discussion.md", "8_limitations.md", "9_conclusion.md", "references.md",
         "appendix_a_resources.md", "appendix_b_reproducibility.md"]
 notes = {
- "4.3_xlmr.md": "*The sparse baseline (TF-IDF + logistic regression, D05) is the other half of this section, in Giorgio's file (#16).*",
- "6.1_h1_xlmr_and_error_analysis.md": "*The sparse baseline and the combined table (6.1.5–6.1.6) are in Giorgio's file (#16). Intervals and McNemar tests come from `results/metrics/classification_*.csv` (paired bootstrap over test sentences, 2,000 resamples, seed 0; exact McNemar).*",
+ "6.1_h1_xlmr_and_error_analysis.md": "*Intervals and McNemar tests come from `results/metrics/classification_*.csv` (paired bootstrap over test sentences, 2,000 resamples, seed 0; exact McNemar).*",
 }
+# figures cited by file name in a section's text: inserted once, after the first paragraph that cites them
 figs = {
+ "audit_label_mix.png": "Figure [n]. Label mix per ParlaSent subset (Negative / Neutral / Positive).",
+ "audit_annotator_agreement.png": "Figure [n]. Share of sentences on which both annotators gave the final label, per subset and final label.",
+ "audit_sentence_length.png": "Figure [n]. Sentence length in XLM-R tokens per subset (box: middle half; whiskers: 1st–99th percentile). Dashed line: the 128-token input limit.",
  "ea_errors_vs_changes.png": "Figure [n]. Share of translations with a major error, among sentences whose label changed and a random sample of unchanged ones (95% Wilson intervals).",
  "ea_changes_by_confidence.png": "Figure [n]. Share of sentences whose label changes after translation, by the model's confidence on the original.",
  "ea_label_mix.png": "Figure [n]. Predicted label mix of the per-language models against the gold labels: trained on originals reading originals, the same model reading translations, and a model trained on translations reading translations.",
+ "cl_coassign_by_k.png": "Figure [n]. Chance-corrected co-assignment of (original, translation) pairs by k, LaBSE and fine-tuned XLM-R (k-means within each fold; mean and range over 5 folds × 5 seeds).",
+ "cl_umap.png": "Figure [n]. UMAP projection of one fold's originals and MADLAD translations in LaBSE and in the fine-tuned XLM-R space.",
+ "cl_structure_by_k.png": "Figure [n]. Structure in each space by k: silhouette and NMI with the gold labels.",
+ "cl_dendrograms.png": "Figure [n]. Ward dendrograms of one fold's Czech originals in each space.",
 }
 about = """# About this draft
 
 This file puts the drafted sections in report order for one review pass. The repository (`report/sections/`) is the source of truth: changes agreed in review go back into those files, and this file is rebuilt from them (`report/tools/combine.py`, then `convert.js`).
 
-Marked **[TO FILL]**: content that waits on other parts of the work. Marked Figure **[n]**: figure numbers, to set once the report's figure list is final. Table numbers follow the section (Table 6.1a, …).
+Marked **[TO FILL]** or **[TO CHECK]**: content that waits on other parts of the work. Marked Figure **[n]**: figure numbers, to set once the report's figure list is final. Table numbers follow the section (Table 6.1a, …).
 
 | Section | Writer | Still open |
 |---|---|---|
-| 1 Introduction | Takudzwa | the RQ2 contribution (after the 6.2 rewrite) |
+| Abstract | Takudzwa | review together |
+| 1 Introduction | Takudzwa | – |
 | 2 Related work | Takudzwa | a clustering paragraph, if needed (Giorgio) |
-| 3.3 Machine translation | Takudzwa | figure numbers |
-| 4.2 Representations | Takudzwa | – |
-| 4.3 Classification models: XLM-R | Takudzwa | the sparse-baseline half is in Giorgio's file (#16) |
-| 5.1–5.2 Protocol and leakage | Takudzwa | 5.2 point 4 to update for D27 |
-| 5.4 Implementation details and tooling | Takudzwa | Giorgio's machine and AI use; clustering runtime after D27 |
-| 6.1 RQ1: XLM-R results and error analysis | Takudzwa | 6.1.4 may move to Section 7; second-seed noise floor |
+| 3.1–3.2 Data, 3.4 Exploratory analysis | Giorgio | – |
+| 3.3 Machine translation | Takudzwa | – |
+| 4.1 Preprocessing, 4.3 sparse baseline, 4.4 Clustering | Giorgio | – |
+| 4.2 Representations, 4.3 XLM-R | Takudzwa | – |
+| 5.1–5.2 Protocol and leakage | Takudzwa | – |
+| 5.3 Metrics | Giorgio | – |
+| 5.4 Implementation details and tooling | Takudzwa | Giorgio's machine and AI use; clustering runtime |
+| 6.1 RQ1 (XLM-R, error analysis; sparse baseline) | Takudzwa; Giorgio (6.1.5–6.1.6) | second-seed noise floor |
+| 6.2 RQ2 clustering | Giorgio | one [TO CHECK] in 6.2.5 |
 | 6.3 Representations compared | Takudzwa | review by Giorgio |
+| 7 Discussion | Takudzwa | review together; shorten 6.1.4 and 6.2.7 once agreed |
 | 8 Limitations | Takudzwa | clustering items (Giorgio) |
+| 9 Conclusion and future work | Takudzwa | review together |
 | References | Takudzwa | clustering references (Giorgio) |
 | Appendix A Resources and licences | Takudzwa | – |
 | Appendix B Reproducibility | Takudzwa | exact library versions; runtimes per profile |
-
-In Giorgio's open pull request (#16), not in this file yet: 3.1–3.2 and 3.4 Data, 4.1 Preprocessing, the sparse half of 4.3, 4.4 Clustering, 5.3 Metrics, 6.1.5–6.1.6 (sparse baseline), 6.2 RQ2 clustering. Not drafted yet: 7 Discussion, 9 Conclusion, Abstract (after the 6.2 rewrite).
 """
 parts = [about]
+placed = set()
 for f in secs:
     lines = (root / "report/sections" / f).read_text().splitlines()
     body, intro, noted = [], True, False
@@ -68,8 +84,9 @@ for f in secs:
             continue
         res.append(p)
         for name, cap in figs.items():
-            if name in p and not p.startswith("*Figure"):
+            if name in p and not p.startswith("*Figure") and name not in placed:
                 res.append(f"![{cap}](results/figures/{name})")
+                placed.add(name)
     parts.append("\n\n".join(res))
 out.write_text("\n\n".join(parts) + "\n")
 print(out, len(out.read_text()))

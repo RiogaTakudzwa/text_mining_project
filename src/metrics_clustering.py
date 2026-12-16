@@ -166,9 +166,13 @@ def main(config_path: str, smoke: bool = False) -> None:
                         add(lang, mt, "separate", k, seed, "ari_orig_mt",
                             adjusted_rand_score(g["cluster_o"], g["cluster_m"]), fold)
 
-            # seed stability (k-means): mean ARI over pairs of seeds, same fit, set and k
-            if algo == "kmeans":
-                for (fit, lang, variant, k, fold), g in df.groupby(["fit", "lang", "variant", "k", "fold"]):
+            # seed stability: mean ARI over pairs of seeds, same fit and set (k-means: and same k; HDBSCAN: the
+            # seeds are UMAP's, and each seed may find a different number of clusters, reported under k = 0)
+            if algo in ("kmeans", "hdbscan"):
+                keys = ["fit", "lang", "variant"] + (["k"] if algo == "kmeans" else []) + ["fold"]
+                for key, g in df.groupby(keys):
+                    fit, lang, variant, fold = key[0], key[1], key[2], key[-1]
+                    k = key[3] if algo == "kmeans" else 0
                     by_seed = {s: d.sort_values("uid")["cluster"].to_numpy() for s, d in g.groupby("seed")}
                     pairs = list(itertools.combinations(sorted(by_seed), 2))
                     if pairs:
@@ -228,7 +232,10 @@ def main(config_path: str, smoke: bool = False) -> None:
     if not runs:
         raise RuntimeError("no cluster files found: run the cluster stage first")
     runs = pd.DataFrame(runs)
-    summary = (runs.groupby(["space", "algo", "lang", "variant", "fit", "k", "metric"])["value"]
+    # HDBSCAN finds its own number of clusters, which differs between UMAP seeds: its runs are summarised together
+    # under k = 0 (the count itself is the metric n_clusters, with its range); runs keep the count found
+    by_k = runs.assign(k=runs["k"].where(runs["algo"] != "hdbscan", 0))
+    summary = (by_k.groupby(["space", "algo", "lang", "variant", "fit", "k", "metric"])["value"]
                .agg(value="mean", ci_low="min", ci_high="max").reset_index())
     summary.insert(0, "experiment", summary["space"] + "_" + summary["algo"])
     summary = summary.drop(columns=["space", "algo"])

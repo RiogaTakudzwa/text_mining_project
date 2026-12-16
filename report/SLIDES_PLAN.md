@@ -29,9 +29,9 @@
 | 7 | Reading the translation costs the per-language model nothing | accuracy on originals vs translations; translate-train does better | `slide_accuracy.png` | ready | 1:00 | Takudzwa |
 | 8 | Labels change on 17–18% of sentences; only Czech drifts towards Neutral | change matrices (the H2 pattern), with the accuracy unchanged | `slide_label_changes.png` | ready | 1:00 | Takudzwa |
 | 9 | Nine in ten label changes are faithful translations of borderline sentences | major-error rate changed vs unchanged; change rate by confidence | `ea_errors_vs_changes.png`, `ea_changes_by_confidence.png` | ready | 1:00 | Takudzwa |
-| 10 | RQ2: do an original and its translation land in the same cluster? | co-assignment by space and k; LaBSE vs XLM-R vs TF-IDF | `cl_coassign_by_k.png` or `cl_umap.png`, 6.2 | wait (D27 rewrite) | 1:20 | Giorgio |
+| 10 | RQ2: LaBSE keeps a sentence next to its translation; the sentiment space does not | own translation nearest: LaBSE 99.9–100%, XLM-R 30% / 8%; co-assignment by k (LaBSE rises to 0.92–0.93, XLM-R falls to 0.37 / 0.14); the pairs XLM-R splits are the label changes (68% vs 9% Czech) | `cl_coassign_by_k.png`, `cl_umap.png` as backup, 6.2 | ready | 1:20 | Giorgio |
 | 11 | Across five representations: no losses, 7 gains out of 10 | translate-train vs originals; sparse baseline far below XLM-R; published baseline reproduced (one line) | `slide_robustness.png`, Table 4.3c | ready | 0:50 | Giorgio |
-| 12 | Verdict on H1–H3, and what it means in practice | H1 not supported as a loss; H2 pattern without loss; H3 **[wait]**; "translate, but train on translations too"; two limitations (judge is a lower bound; one direction, two languages) | 6.1.4, 7, 8 | wait (H3) | 1:20 | both |
+| 12 | Verdict on H1–H3, and what it means in practice | H1 not supported as a loss; H2 pattern holds, caused by the classifier; H3 supported; "translate, but train on translations too"; the bigger risk is another parliament's label habits; two limitations (judge is a lower bound; one direction, two languages) | Table 7a, 7.5, 8 | make | 1:20 | both |
 | | | | | | **11:30** | |
 
 ## Backup slides (for questions)
@@ -60,7 +60,7 @@
 Made by `report/tools/slide_figures.py` from the committed metrics (`results/figures/slide_*.png`):
 `slide_mt_errors.png` (4), `slide_pooled_trap.png` (6), `slide_accuracy.png` (7), `slide_label_changes.png` (8),
 `slide_robustness.png` (11). Still to make: the design diagram (5), built in PowerPoint around `protocol_fold.png`;
-the RQ2 chart (10) after the clustering rewrite; title and verdict slides (1, 2, 12) as text.
+title and verdict slides (1, 2, 12) as text. Slide 10 uses Giorgio's `cl_coassign_by_k.png` (`src/plot_clustering.py`).
 
 ## Timing rehearsal
 

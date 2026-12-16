@@ -59,4 +59,7 @@ by at most 0.002 (Section 6.1.2).
 **Clustering.** The fine-tuned XLM-R space is partly circular: it is the classifier's own representation, so its
 clusters partly reproduce its labels. Its out-of-fold vectors come from five different fold models, so a clustering of
 all folds at once partly recovers the folds. Clustering is therefore done within each fold (D27).
-**[TO FILL (Giorgio): any further clustering limitations, e.g. sensitivity to k, the HDBSCAN seed range, UMAP.]**
+HDBSCAN, after a UMAP reduction, is unstable on these spaces: its clusters change with the UMAP seed (mean ARI between
+seeds 0.32–0.63), and some Slovenian sets collapse to two or three clusters under some seeds and not others (6.2.5). We
+therefore use it only as a qualitative check, not as a test of H3.
+**[TO FILL (Giorgio): any further clustering limitations, e.g. sensitivity to k, UMAP.]**

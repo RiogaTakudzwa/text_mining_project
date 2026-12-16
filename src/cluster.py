@@ -28,7 +28,7 @@ from one model. The same is done in every space so that the spaces are compared 
 Output: results/clusters/<space>_kmeans.csv and <space>_hdbscan.csv with columns
     uid, lang, variant, fit, fold, k, seed, cluster
 (WORKPLAN §3, plus `fit` and `fold`; fold = -1 when all sentences are clustered together, as HDBSCAN does;
-HDBSCAN rows have k = number of clusters found and seed = 0).
+HDBSCAN rows have k = number of clusters found and seed = the UMAP seed).
 """
 from __future__ import annotations
 
@@ -55,12 +55,12 @@ def run_kmeans(X, k: int, seed: int, n_init: int):
     return KMeans(n_clusters=k, n_init=n_init, random_state=seed).fit_predict(X)
 
 
-def reduce_umap(X, opts: dict):
+def reduce_umap(X, opts: dict, seed: int = 0):
     """UMAP to a few dimensions before HDBSCAN (fixed seed, so reruns give the same clusters)."""
     import umap
 
     return umap.UMAP(n_components=opts["n_components"], n_neighbors=opts["n_neighbors"],
-                     min_dist=opts["min_dist"], metric=opts["metric"], random_state=opts.get("seed", 0),
+                     min_dist=opts["min_dist"], metric=opts["metric"], random_state=seed,
                      compatibility_layout=True).fit_transform(X)
 
 
@@ -130,16 +130,23 @@ def main(config_path: str, smoke: bool = False, hdbscan_only: bool = False) -> N
         if space in hd.get("spaces", []):
             from sklearn.cluster import HDBSCAN
 
+            # the UMAP reduction depends on its seed, so HDBSCAN runs once per seed (column `seed`); a config with
+            # a single `seed` instead of `seeds` gives one run, as before
+            umap_opts = hd.get("umap") or {}
+            umap_seeds = umap_opts.get("seeds", [umap_opts.get("seed", 0)])
+            if smoke:
+                umap_seeds = umap_seeds[:2]
             rows = []
             for (lang, v), (uids, X) in sets.items():
-                Z = reduce_umap(X, hd["umap"]) if hd.get("umap") else X
-                labels = HDBSCAN(min_cluster_size=hd["min_cluster_size"], min_samples=hd.get("min_samples"),
-                                 copy=True).fit_predict(Z)
-                n_clusters = len(set(labels) - {-1})
-                rows.append(pd.DataFrame({"uid": uids, "lang": lang, "variant": v, "fit": "separate",
-                                          "fold": -1, "k": n_clusters, "seed": 0, "cluster": labels}))
-                print(f"  {space:9} {lang} hdbscan {v:12} {n_clusters} clusters, "
-                      f"{np.mean(labels == -1):.0%} noise", flush=True)
+                for useed in umap_seeds:
+                    Z = reduce_umap(X, umap_opts, useed) if umap_opts else X
+                    labels = HDBSCAN(min_cluster_size=hd["min_cluster_size"], min_samples=hd.get("min_samples"),
+                                     copy=True).fit_predict(Z)
+                    n_clusters = len(set(labels) - {-1})
+                    rows.append(pd.DataFrame({"uid": uids, "lang": lang, "variant": v, "fit": "separate",
+                                              "fold": -1, "k": n_clusters, "seed": useed, "cluster": labels}))
+                    print(f"  {space:9} {lang} hdbscan {v:12} UMAP seed {useed}: {n_clusters} clusters, "
+                          f"{np.mean(labels == -1):.0%} noise", flush=True)
             df = pd.concat(rows, ignore_index=True)
             df.to_csv(paths.clusters(space, "hdbscan"), index=False)
             print(f"wrote {paths.clusters(space, 'hdbscan')} ({len(df)} rows)")

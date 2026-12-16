@@ -1,8 +1,7 @@
 # 1. Introduction
 
 > Draft, 2026-12-16 (Takudzwa). Sources: PROJECT.md §1 (research questions and hypotheses, written on 2026-12-07 before
-> any experiment); DECISIONS D20, D22, D23, D28, D29; Sections 3.3, 6.1, 6.3. The RQ2 contribution waits on the 6.2
-> rewrite (D27) and is marked **[TO FILL]**.
+> any experiment); DECISIONS D20, D22, D23, D26–D29; Sections 3.3, 6.1, 6.2, 6.3.
 
 A common way to analyse text in many languages is to translate it into English first and then use English tools. The
 tools are better, there are more of them, and one pipeline serves every language. Machine translation (MT) is now good
@@ -56,8 +55,12 @@ and static word embeddings, so that every family of representation is covered.
    are judged faithful. The changes concentrate on sentences the model was already unsure about, and the weaker MT
    system changes as many labels as the stronger one. The Czech shift towards Neutral that H2 predicted does appear,
    without costing accuracy. These results hold across five representations (Section 6.3).
-3. **[TO FILL after the 6.2 rewrite (D27): the RQ2 / H3 finding in one or two sentences, e.g. how often LaBSE and the
-   fine-tuned XLM-R space keep an original and its translation in the same cluster.]**
+3. **H3 is supported, and it ties RQ2 back to RQ1.** In LaBSE, an original's nearest translation is its own for
+   99.9–100% of sentences; in the fine-tuned XLM-R space, for 30% (Czech) and 8% (Slovenian). Clustered, LaBSE keeps
+   more pairs together than XLM-R at every k from 5 on, and the gap widens as the clusters get finer. The pairs that
+   the XLM-R space separates are mostly those whose label changes after translation. Translation keeps the meaning, and
+   where it does move a sentence in the sentiment space, the label moves with it. We also show that out-of-fold
+   vectors from different fold models of a fine-tuned encoder cannot be clustered together (D27).
 
 **Roadmap.** Section 2 reviews related work. Section 3 describes the data and the translations, including the check of
 translation fidelity. Section 4 covers preprocessing, representations and models. Section 5 sets out the evaluation
