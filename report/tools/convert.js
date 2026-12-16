@@ -1,5 +1,6 @@
 // Convert the combined report markdown (a limited subset) to .docx.
-// Usage: node convert.js draft.md out.docx <repo root for images>
+// Usage: NODE_PATH=<dir>/node_modules node convert.js draft.md out.docx <repo root for images>
+//        (needs the npm package docx; NODE_PATH points at wherever it is installed)
 const fs = require("fs"), path = require("path");
 const d = require("docx");
 const [, , mdPath, outPath, root] = process.argv;
