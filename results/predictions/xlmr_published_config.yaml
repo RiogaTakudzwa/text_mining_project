@@ -1,0 +1,70 @@
+model: FacebookAI/xlm-roberta-base
+revision: e73636d4f797dec63c3081bb6ed5c7b0bb3f2089
+text_column: sentence_raw
+max_length: 128
+batch_size: 32
+lr: 8.0e-06
+weight_decay: 0.01
+warmup_ratio: 0.1
+max_grad_norm: 1.0
+epochs: 4
+bf16: true
+eval_batch_size: 128
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+setups:
+  replication:
+    train:
+      langs:
+      - BCS
+      - CZ
+      - EN
+      - SK
+      - SL
+      splits:
+      - train
+      - dev
+      - test
+    test:
+      BCS-addtest:
+        lang: BCS
+        split: addtest
+      EN-addtest:
+        lang: EN
+        split: addtest
+  official_split:
+    train:
+      langs:
+      - BCS
+      - CZ
+      - EN
+      - SK
+      - SL
+      splits:
+      - train
+    test:
+      CZ-test:
+        lang: CZ
+        split: test
+      SL-test:
+        lang: SL
+        split: test
+      EN-test:
+        lang: EN
+        split: test
+      SK-test:
+        lang: SK
+        split: test
+      BCS-test:
+        lang: BCS
+        split: test
+smoke:
+  epochs: 1
+  max_steps_per_epoch: 3
+  seeds:
+  - 0
+device: cuda

@@ -1,0 +1,37 @@
+# src/xlmr_published.py: XLM-R-base set up as in the ParlaSent paper (Mochtak, Rupnik & Ljubešić, 2023, §4.1), so our
+# fine-tuning can be compared with a published result on the same benchmark (O4, D28). Not part of the H1 experiment.
+model: FacebookAI/xlm-roberta-base
+revision: e73636d4f797dec63c3081bb6ed5c7b0bb3f2089   # pinned Hugging Face commit, as configs/xlmr.yaml
+
+# The paper's settings: regression on the six-level label (0 = Negative ... 5 = Positive), learning rate 8e-6,
+# batch 32, 4 epochs, five runs, mean reported. Not stated there, so ours (configs/xlmr.yaml): warmup, weight decay,
+# clipping, max length. No dev selection: the model after the last epoch is scored, as the paper describes no selection.
+text_column: sentence_raw    # the published text, transcriber notes included (the paper trained on it)
+max_length: 128              # the longest sentence is 71 tokens, so nothing is truncated
+batch_size: 32
+lr: 8.0e-6
+weight_decay: 0.01
+warmup_ratio: 0.1
+max_grad_norm: 1.0
+epochs: 4
+bf16: true
+eval_batch_size: 128
+seeds: [0, 1, 2, 3, 4]       # five runs, as the paper
+
+setups:
+  # Paper Table 3: train on all 2,600 sentences of each of the five subsets (13,000), test on the two additional
+  # test sets (2,600 each). Published XLM-R-base: BCS R2 0.500, MAE 0.868; EN R2 0.561, MAE 0.808.
+  replication:
+    train: {langs: [BCS, CZ, EN, SK, SL], splits: [train, dev, test]}
+    test: {BCS-addtest: {lang: BCS, split: addtest}, EN-addtest: {lang: EN, split: addtest}}
+  # ParlaSent's own split: train on the five train splits (10,270), test on each subset's test split (366).
+  # The paper's Table 5 reports this setup only for its larger XLM-R-parla model (multilingual column).
+  official_split:
+    train: {langs: [BCS, CZ, EN, SK, SL], splits: [train]}
+    test: {CZ-test: {lang: CZ, split: test}, SL-test: {lang: SL, split: test}, EN-test: {lang: EN, split: test},
+           SK-test: {lang: SK, split: test}, BCS-test: {lang: BCS, split: test}}
+
+smoke:
+  epochs: 1
+  max_steps_per_epoch: 3
+  seeds: [0]
