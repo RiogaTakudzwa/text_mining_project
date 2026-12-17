@@ -20,6 +20,22 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 
 ---
 
+## 2026-12-17 · Takudzwa
+
+**Done**
+- Merged #25 (second training run, D30; figure numbers; README and requirements) and #26 (the slide deck, 23 slides, in the repo root; the slide 11 chart now shows the second XLM-R run, and `src/seed_noise.py` writes the translate-train numbers against both runs).
+- Report: "seven of ten" translate-train gains is now "six once training noise is allowed for" (6.3.3, 7.5, 9): the Slovenian XLM-R gain is not reproduced by the second run; the other six come from models without training noise.
+- **Appendix B filled:** exact library versions, the metrics row, run-to-run variation (D30), and runtimes per profile: `reproduce` takes **71 min on an 8-core CPU** with the GPU hidden (48 min of it is `classify_sparse`); `full` about 5 h on the GPU (summed from logged stage times).
+- **The final report build:** `python report/tools/build_final.py --node-modules <dir with the npm package docx>` writes `report/report.docx` and `report/report.pdf`: title page, a contents page with page numbers, chapters 3–6 as in the outline (the two halves of 4.3 and of 6.1 become one section each), no "About this draft" page. It warns about any [TO FILL] / [TO CHECK] left. `report/draft.docx` stays the review copy.
+
+**For you (Giorgio)**
+- **HDBSCAN is sensitive to tiny changes in the embeddings.** The CPU-only reproduce run recomputed every classification metric exactly, and k-means and retrieval to within 0.005, but on CPU-computed LaBSE vectors (cosines within 0.001 of the GPU ones) Slovenian MADLAD no longer collapses: about 10 clusters, 39% noise, instead of 2–3. The committed results are the GPU ones; Appendix B now says this. It may belong in your clustering limitations (8).
+- Your six markers are the only ones left in the report: 5.4 (your machine: CPU, RAM, system; your AI-tool use), the 6.2.5 [TO CHECK], and 8 (clustering limitations). Once they are filled, rerun `build_final.py`, or tell me and I will.
+
+**Next:** rehearse with a timer; the Drive package.
+
+---
+
 ## 2026-12-16 · Takudzwa
 
 **Done**

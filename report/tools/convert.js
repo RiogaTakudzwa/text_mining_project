@@ -1,9 +1,13 @@
 // Convert the combined report markdown (a limited subset) to .docx.
-// Usage: NODE_PATH=<dir>/node_modules node convert.js draft.md out.docx <repo root for images>
+// Usage: NODE_PATH=<dir>/node_modules node convert.js draft.md out.docx <repo root for images> [final <toc.json>]
 //        (needs the npm package docx; NODE_PATH points at wherever it is installed)
+// final: a title page and a contents page instead of the draft banner. Contents page numbers come from toc.json
+// (heading text -> page), which build_final.py reads off a first build; without it every number is "00".
 const fs = require("fs"), path = require("path");
 const d = require("docx");
-const [, , mdPath, outPath, root] = process.argv;
+const [, , mdPath, outPath, root, mode, tocPath] = process.argv;
+const FINAL = mode === "final";
+const TITLE = "Does Machine Translation Preserve Sentiment?";
 const md = fs.readFileSync(mdPath, "utf8").split("\n");
 
 const FONT = "Calibri", MONO = "Consolas";
@@ -50,9 +54,10 @@ function table(lines) {
   const n = head.length;
   const plain = s => s.replace(/[`*]/g, "");
   const len = Array.from({ length: n }, (_, c) => Math.max(plain(head[c]).length * 0.8, ...rows.map(r => plain(r[c] || "").length), 3));
-  // minimum: the longest word fits on one line (about 100 DXA per character at 8.5 pt, plus cell margins)
+  // minimum: the longest word fits on one line (about 112 DXA per character at 8.5 pt, bold headers included, plus cell margins)
   const word = Array.from({ length: n }, (_, c) => Math.max(...[head[c], ...rows.map(r => r[c] || "")].map(s => Math.max(...plain(s).split(/\s+/).map(w => w.length)))));
-  let mins = word.map(w => w * 100 + 200);
+  // long unbreakable words (file paths) are capped: they wrap inside the cell rather than starve the other columns
+  let mins = word.map(w => Math.min(w, 24) * 112 + 220);
   const msum = mins.reduce((a, b) => a + b, 0);
   if (msum > CONTENT_W) mins = mins.map(m => m * CONTENT_W / msum);
   const extra = CONTENT_W - mins.reduce((a, b) => a + b, 0);
@@ -89,10 +94,41 @@ function image(alt, src) {
 }
 
 // ---- blocks
-const children = [
-  new d.Paragraph({ heading: d.HeadingLevel.TITLE, children: [new d.TextRun("Does Machine Translation Preserve Sentiment?")] }),
-  new d.Paragraph({ spacing: { after: 360 }, children: [new d.TextRun({ text: "Report draft for review · 12 December 2026 · sections 3.3, 4.3, 5.1–5.2, 6.1 and Appendix B", color: "595959", font: FONT })] }),
-];
+const plainHeading = s => s.replace(/[`*]/g, "");
+const children = [];
+if (!FINAL) {
+  children.push(
+    new d.Paragraph({ heading: d.HeadingLevel.TITLE, children: [new d.TextRun(TITLE)] }),
+    new d.Paragraph({ spacing: { after: 360 }, children: [new d.TextRun({ text: `Report draft for review · built ${new Date().toISOString().slice(0, 10)}`, color: "595959", font: FONT })] }));
+} else {
+  const line = (text, opts = {}) => new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { after: opts.after ?? 160 },
+    children: [new d.TextRun({ text, font: FONT, size: opts.size ?? 24, bold: opts.bold, color: opts.color ?? "262626" })] });
+  children.push(
+    new d.Paragraph({ spacing: { before: 3600, after: 0 }, children: [] }),
+    new d.Paragraph({ heading: d.HeadingLevel.TITLE, alignment: d.AlignmentType.CENTER, children: [new d.TextRun(TITLE)] }),
+    line("Czech and Slovenian parliamentary speech, machine-translated to English", { size: 28, color: "2E5597", after: 1200 }),
+    line("Takudzwa Rioga, Giorgio Baldassarri", { size: 26, bold: true, after: 240 }),
+    line("Text Mining and Search, academic year 2026–27"),
+    line("Università degli Studi di Milano-Bicocca", { after: 240 }),
+    line(process.env.REPORT_DATE || "January 2027", { color: "595959" }),
+    line("Code and results: github.com/RiogaTakudzwa/text_mining_project", { size: 20, color: "595959" }));
+  // contents: headings of level 1 and 2, with page numbers from a first build
+  const toc = tocPath && fs.existsSync(tocPath) ? JSON.parse(fs.readFileSync(tocPath, "utf8")) : {};
+  children.push(new d.Paragraph({ pageBreakBefore: true, spacing: { after: 240 },
+    children: [new d.TextRun({ text: "Contents", font: FONT, size: 32, bold: true, color: "1F3864" })] }));
+  for (const l of md) {
+    const m = l.match(/^(#{1,2}) (.*)/);
+    if (!m) continue;
+    const text = plainHeading(m[2]), top = m[1].length === 1;
+    children.push(new d.Paragraph({
+      indent: { left: top ? 0 : 400 }, spacing: { before: top ? 80 : 0, after: 0, line: 252 },
+      tabStops: [{ type: d.TabStopType.RIGHT, position: CONTENT_W, leader: d.LeaderType.DOT }],
+      children: [new d.TextRun({ text, font: FONT, size: top ? 22 : 20, bold: top }),
+                 new d.TextRun({ text: `\t${toc[text] ?? "00"}`, font: FONT, size: top ? 22 : 20, bold: top })],
+    }));
+  }
+}
+const firstHeading = children.length;
 let i = 0, listInstance = 0, inList = null;
 const isBlockStart = l => /^(#{1,3} |\|)|^!\[/.test(l) || /^\s*(- |\d+\. )/.test(l);
 while (i < md.length) {
@@ -101,7 +137,7 @@ while (i < md.length) {
   let m;
   if ((m = l.match(/^(#{1,3}) (.*)/))) {
     const lvl = [d.HeadingLevel.HEADING_1, d.HeadingLevel.HEADING_2, d.HeadingLevel.HEADING_3][m[1].length - 1];
-    const pageBreak = m[1].length === 1 && children.length > 2;
+    const pageBreak = m[1].length === 1 && (FINAL || children.length > firstHeading);
     children.push(new d.Paragraph({ heading: lvl, pageBreakBefore: pageBreak, children: inline(m[2]) }));
     i++; continue;
   }
@@ -127,7 +163,7 @@ while (i < md.length) {
 
 const hd = (size, color) => ({ run: { font: FONT, size, bold: true, color }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true, keepLines: true } });
 const doc = new d.Document({
-  creator: "Takudzwa Rioga", title: "Does Machine Translation Preserve Sentiment? Report draft",
+  creator: "Takudzwa Rioga, Giorgio Baldassarri", title: FINAL ? TITLE : `${TITLE} Report draft`,
   styles: {
     default: {
       document: { run: { font: FONT, size: 22 }, paragraph: { spacing: { line: 276 } } },
