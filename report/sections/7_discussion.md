@@ -124,7 +124,7 @@ sit in their own region, so an original and its translation are close only after
 Translating parliamentary text into English before classifying it does not lose measurable sentence-level sentiment,
 with either a strong or a weaker open MT system, *provided the classifier is trained on translated text too*. Training
 on translations was never significantly worse than training on originals in ten comparisons across five
-representations, and significantly better in seven (6.3.3). The risk lies elsewhere: applying a classifier trained on one parliament's labels
+representations, and significantly better in seven (6.3.3), six of which do not depend on a training seed. The risk lies elsewhere: applying a classifier trained on one parliament's labels
 to another's text, translated or not. For clustering, the choice of space decides the answer. A translation-trained
 space such as LaBSE treats an original and its translation as the same sentence. A sentiment-tuned space treats them as
 the same only when it reads the same sentiment in both.

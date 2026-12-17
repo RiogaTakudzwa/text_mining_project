@@ -13,7 +13,8 @@ unsure about, and retraining the model with another seed changes almost as many 
 with three times as many major errors, changes as many labels and costs no more accuracy. The Czech drift towards
 Neutral that we predicted appears, but it comes from a model trained on Czech reading English, not from what
 translation did to the Czech. The same answer holds for the sparse baseline and across five representations: training on
-translations never loses significantly, and gains significantly in seven of ten comparisons.
+translations never loses significantly, and gains significantly in seven of ten comparisons (six once training noise
+is allowed for).
 
 **RQ2.** It depends on the space, as H3 predicted. A space trained on translation pairs (LaBSE) keeps an original and its
 translation together: the nearest translation is the sentence's own in essentially every case, and with clustering,
