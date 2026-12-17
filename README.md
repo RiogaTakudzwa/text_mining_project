@@ -8,7 +8,8 @@ Text Mining and Search, Università Milano-Bicocca, 2026–27.
 - Design decisions and their rationale: [docs/DECISIONS.md](docs/DECISIONS.md)
 - What we found in the data, and what to do about it: [docs/DATA_NOTES.md](docs/DATA_NOTES.md)
 - Who did what, day by day (read it after pulling): [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md)
-- Report outline: [report/OUTLINE.md](report/OUTLINE.md)
+- Report outline: [report/OUTLINE.md](report/OUTLINE.md); section drafts in [report/sections/](report/sections/), combined in `report/draft.docx`
+- Slides plan: [report/SLIDES_PLAN.md](report/SLIDES_PLAN.md)
 
 ## Installation
 
@@ -30,7 +31,16 @@ source .venv/bin/activate         # Windows: .venv\Scripts\activate
 | `--dry-run` | You want to see the commands before running them |
 | `--skip-data` | You don't want it to check for or download ParlaSent |
 
-Pretrained models (XLM-R, NLLB-200, LaBSE) download from Hugging Face the first time they are used.
+Pretrained models download from Hugging Face the first time a stage uses them, each pinned to a fixed revision:
+MADLAD-400 3B (`google/madlad400-3b-mt`, the main MT system) and NLLB-200 600M (the weaker one) for translation,
+XLM-R base for classification, and LaBSE for clustering and translation checks. The `static_vectors` stage streams the
+aligned fastText vectors for Czech, Slovenian and English (about 7.7 GB) and keeps only the words in our data, in
+`data/raw/fasttext_aligned/`.
+
+Two steps run outside the pipeline, on local models served by [LM Studio](https://lmstudio.ai) (its OpenAI-compatible
+server at `http://localhost:1234/v1`): the translation-fidelity judge, `src/judge_translations.py` with Qwen3.8 27B
+(`configs/judge_translations.yaml`), and the Gemma 4 12B translations of the MT comparison
+(`configs/translate_gemma4-12b.yaml`). Their outputs are committed, so no other step needs LM Studio.
 
 ## Running the pipeline
 
@@ -45,9 +55,22 @@ python run_pipeline.py --from embed           # resume from a stage
 
 | Profile | What it does | Hardware |
 |---|---|---|
-| `reproduce` (default) | Reuses the committed machine translations and XLM-R outputs; recomputes everything else, including all reported metrics | CPU is enough |
-| `full` | Reruns every stage, including NLLB translation and five XLM-R fine-tuning runs | NVIDIA GPU (developed on an RTX 5060 Ti, 16 GB) |
+| `reproduce` (default) | Reuses the committed outputs of the heavy stages (machine translations, XLM-R predictions and embeddings, static-vector results); recomputes everything else, including all reported metrics | CPU is enough |
+| `full` | Reruns every stage: MADLAD and NLLB translation, every XLM-R setup (pooled, per language, translate-train, the published-baseline replication), LaBSE, the fastText download | NVIDIA GPU (developed on an RTX 5060 Ti, 16 GB) |
 | `smoke` | Every stage on a tiny subset, written to `data/smoke/` and `results/smoke/` | CPU is enough |
+
+Runtimes, the hardware each model ran on, and the seeds are in report Section 5.4 and Appendix B.
+
+## Where things are
+
+| Path | Contents |
+|---|---|
+| `src/`, `configs/` | one script per stage, one YAML config per run |
+| `data/translations/` | the machine translations and their quality checks (committed) |
+| `results/predictions/` | out-of-fold predictions of every classifier (committed) |
+| `results/metrics/` | every reported number, as tidy CSV files |
+| `results/figures/` | the report and slide figures |
+| `report/` | outline, section drafts, the combined draft, slides plan |
 
 ## Data, models and licences
 

@@ -77,7 +77,7 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 - Automatic failure flags: 91 of 5,176 flagged, kept rather than filtered (D16). **Tables 3.3a–b:** flags per language, flagged examples.
 - LLM fidelity check, grounded in the source (D18): 100 random translations per language + every flagged one, calibrated with planted errors. Sentiment is not checked here: that is H1.
 ### 3.4 Exploratory analysis
-- **Figure 1:** label distributions; sentence-length distributions for originals vs. translations.
+- **Figures 2–4:** label mix, annotator agreement, sentence length (Figure 1, flagged translations by label, is in 3.3).
 
 ## 4. Methods
 ### 4.1 Preprocessing
@@ -98,7 +98,7 @@ Research question, data, the two tasks, headline numbers for RQ1 and RQ2, and th
 ## 5. Experimental setup
 ### 5.1 Evaluation protocol
 **Draft:** [sections/5.1-5.2_protocol_and_leakage.md](sections/5.1-5.2_protocol_and_leakage.md). Figure 2 still to draw.
-- 5-fold CV instead of the official split (D03). Folds stratified and grouped by document and near-duplicate, made per language and combined; dev = a tenth of each fold's training part (D15). **Table 5.1:** fold composition. **Figure 2:** diagram of a single fold showing train/dev/test for originals, translations and EN.
+- 5-fold CV instead of the official split (D03). Folds stratified and grouped by document and near-duplicate, made per language and combined; dev = a tenth of each fold's training part (D15). **Table 5.1:** fold composition. **Figure 5:** diagram of a single fold showing train/dev/test for originals, translations and EN.
 ### 5.2 Leakage prevention
 - Never score the translation of a training sentence; out-of-fold embeddings only; no back-translation (D06); no published checkpoint on our folds (O4); the automated leakage check in data.py (D15).
 - Classical track to confirm in the draft: TF-IDF/SVD/scalers fitted on each fold's training part only.
@@ -116,12 +116,12 @@ used. Open: Giorgio's machine, his use of AI tools, the clustering runtime after
 **Draft (XLM-R part and error analysis):** [sections/6.1_h1_xlmr_and_error_analysis.md](sections/6.1_h1_xlmr_and_error_analysis.md) (D22, D23). Its closing H1/H2 paragraph can move to Section 7.
 - **Table 2:** macro-F1 [95% CI] × {sparse, XLM-R} × {CZ orig, CZ MT, SL orig, SL MT, EN native}.
 - **Table 3:** κ and McNemar p-values, original vs. MT.
-- **Figure 3:** label-change matrices (original → MT prediction), CZ and SL side by side. This is the direct test of H1 and H2.
+- **Figure 6:** label-change matrices (original → MT prediction), CZ and SL side by side. This is the direct test of H1 and H2. **Figures 7–9:** error analysis.
 - Comparison with published ParlaSent numbers (with the caveats in O4).
 ### 6.2 RQ2: Do originals and translations land in the same place?
 - **Table 4:** co-assignment, ARI and NMI per space (TF-IDF/SVD, LaBSE, XLM-R), k = 3.
-- **Figure 4:** UMAP of the joint space, original–translation pairs linked, coloured by language and label.
-- **Figure 5:** robustness over k and seeds.
+- **Figure 11:** UMAP of the joint space, original–translation pairs linked, coloured by language and label.
+- **Figure 10:** robustness over k and seeds. **Figures 12–13:** structure by k, dendrograms.
 ### 6.3 Representations compared
 **Draft:** [sections/6.3_representations.md](sections/6.3_representations.md) (D29). Binary vs TF vs TF-IDF (Table 6.3a); averaged static vectors, plain and centred (Table 6.3b); translate-train across five representations.
 ### 6.4 Optional extras

@@ -10,14 +10,15 @@
 
 | Hypothesis | Verdict | Main evidence |
 |---|---|---|
-| **H1:** MT shifts sentiment towards Neutral | **Not supported** as a loss of sentiment | Same per-language model: no accuracy loss on translations (Czech 0.692 → 0.703, Slovenian 0.607 → 0.606); trained on translations, it does better (0.722, 0.654) (6.1.1) |
+| **H1:** MT shifts sentiment towards Neutral | **Not supported** as a loss of sentiment | Same per-language model: no accuracy loss on translations (Czech 0.692 → 0.703, Slovenian 0.607 → 0.606), in each of two training runs; trained on translations, at least as good (6.1.1, 6.1.2) |
 | **H2:** many Negative → Neutral changes in Czech, little visible change in Slovenian | **The pattern holds; the cause is different** | Czech 260 changes into Neutral vs 93 out, Slovenian 215 vs 214 (6.1.2); a model trained on the Czech translations recovers the gold label mix (6.1.3) |
 | **H3:** LaBSE keeps pairs together, sentiment-tuned XLM-R less often | **Supported** | Own translation nearest: LaBSE 99.9–100%, XLM-R 30% / 8% (6.2.3); co-assignment at k = 20: 0.92–0.93 vs 0.37 / 0.14 (6.2.2) |
 
 **H1.** The hypothesis named a mechanism: translation weakens hedges, intensifiers, irony and politeness formulas,
 so sentiment fades towards Neutral. We see the mechanism at work on single sentences. In Table 6.1e, row 1, the
 ironic *ten onen slavný* becomes a plain "famous". But we do not see it in the aggregate. Labels change on 17–18% of
-sentences, yet accuracy does not fall. A classifier trained on the English translations finds the sentiment in them as
+sentences, yet accuracy does not fall, and retraining the same model with another seed changes almost as many labels
+(14–17%) without any translation at all. A classifier trained on the English translations finds the sentiment in them as
 well as, or better than, a classifier trained on the originals finds it in the source. If translation had removed the
 sentiment, no classifier trained on translations could recover it. At the resolution of three sentence-level labels,
 what translation removes is the surface cue a particular model relied on, not the sentiment.
@@ -46,7 +47,9 @@ The label changes fall into four kinds, in decreasing order of frequency (6.1.3)
 1. **Borderline sentences, faithfully translated.** Nine in ten changed sentences are judged faithful. They cluster
    where the model was unsure: below 60% confidence, 39% (Czech) and 63% (Slovenian) change label, against 12–13%
    above 95%. On these sentences neither label is reliably right (the original's label is correct for 40–49%, the
-   translation's for 44–46%). This is a change of reading, not of meaning.
+   translation's for 44–46%). This is a change of reading, not of meaning. Retraining alone moves the same kind of
+   sentence: 36–40% of the sentences that change under translation also change between two training runs on the
+   original (6.1.2).
 2. **Lost surface cues.** Irony and evaluative idiom can survive as meaning but lose the cue a model learnt. Table 6.1e,
    row 1, is the clearest case. Row 2 shows the more common form: a plainly negative English sentence ("a serious
    threat") that the Slovenian-trained model labels Neutral, because it did not learn English negativity.
@@ -77,7 +80,8 @@ The choice of weighting (binary, TF, TF-IDF) matters much less than the choice o
 **Czech vs Slovenian.** Slovenian is harder for every XLM-R setup (0.607 against 0.692 on originals), and the gap to
 the sparse model is smallest there. Three properties of the data make it harder. It is the most Neutral subset (54%,
 against 33% for Czech), so the two minority classes are small: only 181 Positive sentences (7%) in total, which makes
-Positive F1 noisy. Its annotator agreement is lower (0.74 against 0.77). And its labelling habits differ from those of the subsets a
+Positive F1 noisy. Its annotator agreement is lower (0.74 against 0.77), and its models are less stable: two training runs that differ
+only in the seed score 0.607 and 0.637 on the same Slovenian originals, against 0.692 and 0.701 on Czech (6.1.2). And its labelling habits differ from those of the subsets a
 pooled model learns from: the pooled model labels 33% of Slovenian translations Neutral, against 54% gold, and loses 10
 points on them (6.1.1). Slovenian's label changes are also not concentrated in one direction (215 into Neutral, 214
 out), probably because there is less negativity to lose and the Slovenian model's Neutral prior is already high.
@@ -120,7 +124,7 @@ sit in their own region, so an original and its translation are close only after
 Translating parliamentary text into English before classifying it does not lose measurable sentence-level sentiment,
 with either a strong or a weaker open MT system, *provided the classifier is trained on translated text too*. Training
 on translations was never significantly worse than training on originals in ten comparisons across five
-representations, and significantly better in seven (6.3.3). The risk lies elsewhere: applying a classifier trained on one parliament's labels
+representations, and significantly better in seven (6.3.3), six of which do not depend on a training seed. The risk lies elsewhere: applying a classifier trained on one parliament's labels
 to another's text, translated or not. For clustering, the choice of space decides the answer. A translation-trained
 space such as LaBSE treats an original and its translation as the same sentence. A sentiment-tuned space treats them as
 the same only when it reads the same sentiment in both.

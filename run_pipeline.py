@@ -73,6 +73,12 @@ STAGES = [
     Stage("xlmr_published", "configs/xlmr_published.yaml", "neural", heavy=True,   # published-baseline comparison (D28)
           committed_outputs=("results/metrics/xlmr_published.csv", "results/predictions/xlmr_published.csv")),
     Stage("label_changes", "configs/label_changes.yaml", "neural"),   # H1 error analysis input (D23)
+    # a second training run of the per-language models, only the seed differs: the training-noise floor (6.1)
+    *[Stage(f"classify_xlmr_seed100_{lang.lower()}", "configs/xlmr_seed100.yaml", "neural", heavy=True,
+            script="classify_xlmr", args=("--lang", lang),
+            committed_outputs=(f"results/predictions/xlmr-seed100-{lang.lower()}.csv",))
+      for lang in ("CZ", "SL")],
+    Stage("seed_noise", "configs/seed_noise.yaml", "neural"),
     Stage("embed", "configs/embed.yaml", "neural"),
     Stage("embed_sparse", "configs/embed_sparse.yaml", "classical"),
     Stage("cluster", "configs/cluster.yaml", "classical"),

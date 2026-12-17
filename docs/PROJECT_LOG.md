@@ -46,6 +46,12 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - **HDBSCAN over five UMAP seeds** (your item 2, done here so you don't have to): `configs/cluster.yaml` (`umap.seeds`), `src/cluster.py` (one HDBSCAN run per UMAP seed, column `seed`), `src/metrics_clustering.py` (HDBSCAN summarised under k = 0 with its range, plus the agreement between UMAP seeds as `seed_stability`). Result: 13–21 clusters with 37–63% noise for most sets, but some Slovenian sets collapse to 2–3 clusters (the MADLAD translations under every seed, NLLB under one; your CPU run collapsed the originals instead); ARI between UMAP seeds 0.32–0.63; NMI ≤ 0.04 throughout. It confirms your reading: a qualitative check, not a test of H3. **I edited your text for it:** the HDBSCAN paragraph of 6.2.5, one sentence each in 4.4 and 5.3, an amendment line in D26, and an HDBSCAN item in 8 Limitations. Please check them. Only the HDBSCAN rows of `clustering_{scores,runs}.csv` changed: the rerun reproduced your k-means and retrieval numbers (612 rows, largest difference 0.005, LaBSE embedded on my GPU), and your committed rows and figures are kept.
 - `report/draft.docx` now holds every section, yours included, in report order.
 
+**Done later (Takudzwa), branch `feat/seed-noise`**
+- **Training noise (D30):** the per-language XLM-R models retrained with seed 100 (10 min per language), compared by `src/seed_noise.py`. Two runs that differ only in the seed give different labels to **14.3% (CZ) / 16.9% (SL)** of sentences on the same original text; translation changes 17.4% / 18.2%. H1 holds on the second run (−0.007 for both, intervals span zero), and so does the Czech drift into Neutral (257 in, 125 out). Slovenian originals: 0.607 vs 0.637 between runs, so 2–3 point differences are noise; the Slovenian translate-train gain does not survive the second run, the Czech one does. Written into 6.1.2 (end), 6.1.3, 6.1.4, 7, 8, 9, the Introduction and the Abstract.
+- **Figures numbered 1–13** in report order (Figure 1 is new in the draft: flagged translations by label, 3.3; the fold diagram is now Figure 5).
+- **README and `requirements.txt`:** the README lists MADLAD, the fastText download and the LM Studio models (judge, Gemma), describes the profiles correctly and maps the repository; `requirements.txt` drops the unused statsmodels, seaborn and datasets and pins scipy, joblib and tokenizers.
+- 5.4: your clustering-runtime [TO FILL] is filled from my rerun (13 min on my CPU); replace it with yours if you prefer.
+
 **Please review (Giorgio):** D29 and Section 6.3 rerun your sparse setups with other weightings. If you'd rather present them differently (e.g. in 4.1's ablation table, or only TF-IDF vs binary), say so and I'll move them. 6.3 says your Slovenian translate-train result (6.1.5) is weighting-dependent; you may want a sentence on that in 6.1.5.
 
 **Waiting on (Giorgio), any time**
@@ -53,11 +59,11 @@ in [DATA_NOTES.md](DATA_NOTES.md), plans in [WORKPLAN.md](WORKPLAN.md).
 - **5.4 [TO FILL]:** your machine (Table 5.4a), your AI-tool use, and the clustering runtime after D27.
 - ~~"Several techniques" gap~~: done by Takudzwa (D29, above), pending your review.
 
-**Not yet assigned:** the README (lists neither MADLAD nor the LM Studio models) and `requirements.txt` (pins the unused statsmodels and seaborn, omits scipy); the self-contained Google Drive package, due at least 7 days before the written exam.
+**Not yet assigned:** the self-contained Google Drive package, due at least 7 days before the written exam.
 
 **Please read (Giorgio):** 7 Discussion and the Abstract use your 6.2 numbers. Check that 7.1 (H3) and 7.2 (clustering failure cases) say what you would say, and that the 6.2.5 [TO CHECK] still stands.
 
-**Next:** the PowerPoint deck and a timed rehearsal; figure numbering; the README and `requirements.txt`.
+**Next:** finish the slide placeholders and rehearse with a timer; the Drive package.
 
 ---
 

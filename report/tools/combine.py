@@ -14,22 +14,23 @@ notes = {
 }
 # figures cited by file name in a section's text: inserted once, after the first paragraph that cites them
 figs = {
- "audit_label_mix.png": "Figure [n]. Label mix per ParlaSent subset (Negative / Neutral / Positive).",
- "audit_annotator_agreement.png": "Figure [n]. Share of sentences on which both annotators gave the final label, per subset and final label.",
- "audit_sentence_length.png": "Figure [n]. Sentence length in XLM-R tokens per subset (box: middle half; whiskers: 1st–99th percentile). Dashed line: the 128-token input limit.",
- "ea_errors_vs_changes.png": "Figure [n]. Share of translations with a major error, among sentences whose label changed and a random sample of unchanged ones (95% Wilson intervals).",
- "ea_changes_by_confidence.png": "Figure [n]. Share of sentences whose label changes after translation, by the model's confidence on the original.",
- "ea_label_mix.png": "Figure [n]. Predicted label mix of the per-language models against the gold labels: trained on originals reading originals, the same model reading translations, and a model trained on translations reading translations.",
- "cl_coassign_by_k.png": "Figure [n]. Chance-corrected co-assignment of (original, translation) pairs by k, LaBSE and fine-tuned XLM-R (k-means within each fold; mean and range over 5 folds × 5 seeds).",
- "cl_umap.png": "Figure [n]. UMAP projection of one fold's originals and MADLAD translations in LaBSE and in the fine-tuned XLM-R space.",
- "cl_structure_by_k.png": "Figure [n]. Structure in each space by k: silhouette and NMI with the gold labels.",
- "cl_dendrograms.png": "Figure [n]. Ward dendrograms of one fold's Czech originals in each space.",
+ "audit_mt_flags_by_label.png": "Figure 1. Share of NLLB-600M translations with an automatic failure flag, by gold label (flagged / all, above each bar).",
+ "audit_label_mix.png": "Figure 2. Label mix per ParlaSent subset (Negative / Neutral / Positive).",
+ "audit_annotator_agreement.png": "Figure 3. Share of sentences on which both annotators gave the final label, per subset and final label.",
+ "audit_sentence_length.png": "Figure 4. Sentence length in XLM-R tokens per subset (box: middle half; whiskers: 1st–99th percentile). Dashed line: the 128-token input limit.",
+ "ea_errors_vs_changes.png": "Figure 7. Share of translations with a major error, among sentences whose label changed and a random sample of unchanged ones (95% Wilson intervals).",
+ "ea_changes_by_confidence.png": "Figure 8. Share of sentences whose label changes after translation, by the model's confidence on the original.",
+ "ea_label_mix.png": "Figure 9. Predicted label mix of the per-language models against the gold labels: trained on originals reading originals, the same model reading translations, and a model trained on translations reading translations.",
+ "cl_coassign_by_k.png": "Figure 10. Chance-corrected co-assignment of (original, translation) pairs by k, LaBSE and fine-tuned XLM-R (k-means within each fold; mean and range over 5 folds × 5 seeds).",
+ "cl_umap.png": "Figure 11. UMAP projection of one fold's originals and MADLAD translations in LaBSE and in the fine-tuned XLM-R space.",
+ "cl_structure_by_k.png": "Figure 12. Structure in each space by k: silhouette and NMI with the gold labels.",
+ "cl_dendrograms.png": "Figure 13. Ward dendrograms of one fold's Czech originals in each space.",
 }
 about = """# About this draft
 
 This file puts the drafted sections in report order for one review pass. The repository (`report/sections/`) is the source of truth: changes agreed in review go back into those files, and this file is rebuilt from them (`report/tools/combine.py`, then `convert.js`).
 
-Marked **[TO FILL]** or **[TO CHECK]**: content that waits on other parts of the work. Marked Figure **[n]**: figure numbers, to set once the report's figure list is final. Table numbers follow the section (Table 6.1a, …).
+Marked **[TO FILL]** or **[TO CHECK]**: content that waits on other parts of the work. Figures are numbered in report order (1–13); table numbers follow the section (Table 6.1a, …).
 
 | Section | Writer | Still open |
 |---|---|---|

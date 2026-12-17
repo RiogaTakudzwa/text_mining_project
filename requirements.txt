@@ -2,22 +2,22 @@
 # `pip freeze > requirements-lock.txt` on a working machine records the rest if exact reproduction is needed.
 # PyTorch is installed separately: the RTX 50-series needs a CUDA 12.8+ build (see README).
 transformers==5.27.0
-datasets==5.2.0
 sentence-transformers==6.3.0
 sentencepiece==0.2.3
-accelerate==1.16.0
+tokenizers==0.23.3
+accelerate==1.16.0   # not imported by our code; installed alongside transformers for the GPU runs
 scikit-learn==1.9.1   # includes sklearn.cluster.HDBSCAN, so no separate hdbscan package
 stanza==1.15.1
 spacy==3.8.18
-statsmodels==0.15.0
 umap-learn==0.6.0
+scipy==1.18.1   # exact tests and intervals (src/stats.py); dendrograms (src/plot_clustering.py)
+joblib==1.6.0   # parallel runs over folds (sparse_weighting.py)
 pandas==3.1.2
 pyarrow==26.0.1
 numpy==2.5.5
 pyyaml==6.0.4
 matplotlib==3.11.2
-seaborn==0.13.2
 jupyter==1.1.1
-anthropic==2.18.0   # LLM fidelity judge (src/judge_translations.py); needs `ant auth login` or ANTHROPIC_API_KEY
+anthropic==2.18.0   # optional API backend of the fidelity judge (src/judge_translations.py); the reported judge ran locally
 pydantic==2.14.4
 httpx==0.29.0   # local LM Studio calls (judge_translations.py, translate.py)
