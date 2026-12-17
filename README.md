@@ -9,7 +9,7 @@ Text Mining and Search, Università Milano-Bicocca, 2026–27.
 - What we found in the data, and what to do about it: [docs/DATA_NOTES.md](docs/DATA_NOTES.md)
 - Who did what, day by day (read it after pulling): [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md)
 - Report outline: [report/OUTLINE.md](report/OUTLINE.md); section drafts in [report/sections/](report/sections/), combined in `report/draft.docx`
-- Slides plan: [report/SLIDES_PLAN.md](report/SLIDES_PLAN.md)
+- Slides plan: [report/SLIDES_PLAN.md](report/SLIDES_PLAN.md); the deck: `Does_Machine_Translation_Preserve_Sentiment.pptx`
 
 ## Installation
 
