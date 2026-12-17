@@ -10,8 +10,10 @@ second run with another seed (configs/xlmr_seed100.yaml) gives the missing noise
     drift into Neutral), repeated on the second run. If they hold on both runs, they are not an accident of one run.
   - overlap: are the sentences that change under translation the same ones that change between runs?
   - the two-run average (mean class probabilities), a less noisy model: its translation change rate.
+  - translate-train (D25) against each run's originals: does its gain hold against either run?
 
-Reads:  results/predictions/<run>.csv for each run in configs/seed_noise.yaml, data/processed/parlasent.parquet
+Reads:  results/predictions/<run>.csv for each run in configs/seed_noise.yaml and the translate-train run,
+        data/processed/parlasent.parquet
 Writes: results/metrics/seed_noise.csv (tidy: lang, comparison, a, b, metric, value, ci_low, ci_high)
 
 Run: python -m src.seed_noise --config configs/seed_noise.yaml   (or run_pipeline.py --only seed_noise)
@@ -119,6 +121,16 @@ def main(config_path: str, smoke: bool = False) -> None:
             add(lang, "average", "+".join(names), v, "f1_diff", d, low, high)
         for v in variants:
             add(lang, "average", "+".join(names), v, "macro_f1", macro_f1(y, avg[v]))
+
+        # 6. translate-train (trained and tested on MADLAD English) minus each run on the originals
+        stem = cfg["translate_train"].format(lang=lang.lower())
+        tt = load_predictions(paths, stem, gold)
+        if tt is None:
+            raise FileNotFoundError(f"{paths.predictions(stem)}: train it first")
+        tt = tt[(tt["lang"] == lang) & (tt["variant"] == main_mt)].set_index("uid").loc[uids, "pred"].to_numpy()
+        for r in names:
+            d, low, high = paired_bootstrap_diff(macro_f1, y, pred[r][orig], tt, **boot)
+            add(lang, "translate_train", r, stem, "f1_diff", d, low, high)
 
     out = paths.metrics("seed_noise")
     out.parent.mkdir(parents=True, exist_ok=True)

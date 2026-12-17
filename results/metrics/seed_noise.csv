@@ -49,6 +49,8 @@ CZ,average,seed0+seed100,mt-nllb600m,f1_diff,-0.014019,-0.03305,0.005087
 CZ,average,seed0+seed100,orig,macro_f1,0.710408,,
 CZ,average,seed0+seed100,mt-madlad3b,macro_f1,0.700791,,
 CZ,average,seed0+seed100,mt-nllb600m,macro_f1,0.696388,,
+CZ,translate_train,seed0,xlmr-tt-madlad3b-cz,f1_diff,0.030351,0.008884,0.051846
+CZ,translate_train,seed100,xlmr-tt-madlad3b-cz,f1_diff,0.021816,0.001145,0.04318
 SL,score,seed0,orig,macro_f1,0.606515,0.580742,0.631543
 SL,score,seed0,mt-madlad3b,macro_f1,0.606482,0.580185,0.631285
 SL,score,seed0,mt-nllb600m,macro_f1,0.60778,0.581043,0.632233
@@ -99,3 +101,5 @@ SL,average,seed0+seed100,mt-nllb600m,f1_diff,-0.009172,-0.033012,0.014134
 SL,average,seed0+seed100,orig,macro_f1,0.634211,,
 SL,average,seed0+seed100,mt-madlad3b,macro_f1,0.623163,,
 SL,average,seed0+seed100,mt-nllb600m,macro_f1,0.625039,,
+SL,translate_train,seed0,xlmr-tt-madlad3b-sl,f1_diff,0.047067,0.018136,0.073498
+SL,translate_train,seed100,xlmr-tt-madlad3b-sl,f1_diff,0.016648,-0.01173,0.043051
