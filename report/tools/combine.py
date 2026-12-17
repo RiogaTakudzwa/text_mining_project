@@ -1,7 +1,13 @@
-"""Combine the report section drafts into one markdown file for the Word build."""
+"""Combine the report section drafts into one markdown file for the Word build.
+
+Usage: python combine.py <repo root> <out.md> [--final]
+  default  the review draft: an "About this draft" page with what is still open; one heading level per section file
+  --final  the submitted report: no About page; chapters 3-6 get their own headings, with sections one level down;
+           the two halves of 4.3 and of 6.1 become one section each. Warns if any [TO FILL] / [TO CHECK] is left.
+"""
 import re, sys
 from pathlib import Path
-root = Path(sys.argv[1]); out = Path(sys.argv[2])
+root = Path(sys.argv[1]); out = Path(sys.argv[2]); final = "--final" in sys.argv[3:]
 secs = ["0_abstract.md", "1_introduction.md", "2_related_work.md",
         "3.1-3.2_data.md", "3.3_machine_translation.md", "3.4_exploratory_analysis.md",
         "4.1_preprocessing.md", "4.2_representations.md", "4.3_sparse_baseline.md", "4.3_xlmr.md", "4.4_clustering.md",
@@ -43,8 +49,8 @@ Marked **[TO FILL]** or **[TO CHECK]**: content that waits on other parts of the
 | 4.2 Representations, 4.3 XLM-R | Takudzwa | – |
 | 5.1–5.2 Protocol and leakage | Takudzwa | – |
 | 5.3 Metrics | Giorgio | – |
-| 5.4 Implementation details and tooling | Takudzwa | Giorgio's machine and AI use; clustering runtime |
-| 6.1 RQ1 (XLM-R, error analysis; sparse baseline) | Takudzwa; Giorgio (6.1.5–6.1.6) | second-seed noise floor |
+| 5.4 Implementation details and tooling | Takudzwa | Giorgio's machine and AI use |
+| 6.1 RQ1 (XLM-R, error analysis; sparse baseline) | Takudzwa; Giorgio (6.1.5–6.1.6) | – |
 | 6.2 RQ2 clustering | Giorgio | one [TO CHECK] in 6.2.5 |
 | 6.3 Representations compared | Takudzwa | review by Giorgio |
 | 7 Discussion | Takudzwa | review together; shorten 6.1.4 and 6.2.7 once agreed |
@@ -52,9 +58,22 @@ Marked **[TO FILL]** or **[TO CHECK]**: content that waits on other parts of the
 | 9 Conclusion and future work | Takudzwa | review together |
 | References | Takudzwa | clustering references (Giorgio) |
 | Appendix A Resources and licences | Takudzwa | – |
-| Appendix B Reproducibility | Takudzwa | exact library versions; runtimes per profile |
+| Appendix B Reproducibility | Takudzwa | – |
 """
-parts = [about]
+# final build: chapter headings, inserted before the first file of each chapter; files of chapters 3-6 move one level down
+chapters = {"3.1-3.2_data.md": "# 3. Data", "4.1_preprocessing.md": "# 4. Methods",
+            "5.1-5.2_protocol_and_leakage.md": "# 5. Experimental setup", "6.1_h1_xlmr_and_error_analysis.md": "# 6. Results"}
+in_chapter = lambda f: f[0] in "3456"
+# final build: headings replaced outright (after the move down); an empty list drops the heading
+renamed = {
+    "## 4.3 Classification models: the sparse baseline": ["## 4.3 Classification models", "", "### 4.3.1 The sparse baseline"],
+    "## 4.3 Classification models: XLM-R": ["### 4.3.2 XLM-R"],
+    "## 6.1 RQ1: Does the sentiment label survive translation? (XLM-R and error analysis)":
+        ["## 6.1 RQ1: Does the sentiment label survive translation?"],
+    "## 6.1 RQ1, continued: the sparse baseline, and baseline vs XLM-R": [],
+}
+
+parts = [] if final else [about]
 placed = set()
 for f in secs:
     lines = (root / "report/sections" / f).read_text().splitlines()
@@ -66,6 +85,15 @@ for f in secs:
         body.append(l)
         if l.startswith("# ") and f in notes and not noted:
             body += ["", notes[f], ""]; noted = True
+    if final:
+        moved = []
+        if f in chapters:
+            moved += [chapters[f], ""]
+        for l in body:
+            if in_chapter(f) and re.match(r"#{1,3} ", l):
+                l = "#" + l
+            moved += renamed.get(l, [l])
+        body = moved
     # paragraphs: insert figures after the paragraph that cites them
     text = "\n".join(body)
     paras = re.split(r"\n\s*\n", text)
@@ -91,3 +119,9 @@ for f in secs:
     parts.append("\n\n".join(res))
 out.write_text("\n\n".join(parts) + "\n")
 print(out, len(out.read_text()))
+if final:
+    left = [l for l in out.read_text().splitlines() if "[TO FILL" in l or "[TO CHECK" in l]
+    if left:
+        print(f"WARNING: {len(left)} [TO FILL] / [TO CHECK] markers left in the final build:", file=sys.stderr)
+        for l in left:
+            print("   ", l[:120], file=sys.stderr)

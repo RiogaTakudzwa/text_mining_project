@@ -8,7 +8,7 @@ Text Mining and Search, Università Milano-Bicocca, 2026–27.
 - Design decisions and their rationale: [docs/DECISIONS.md](docs/DECISIONS.md)
 - What we found in the data, and what to do about it: [docs/DATA_NOTES.md](docs/DATA_NOTES.md)
 - Who did what, day by day (read it after pulling): [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md)
-- Report outline: [report/OUTLINE.md](report/OUTLINE.md); section drafts in [report/sections/](report/sections/), combined in `report/draft.docx`
+- **The report: [report/report.pdf](report/report.pdf)** (also `report/report.docx`), built from the section files in [report/sections/](report/sections/) by `python report/tools/build_final.py`. Outline: [report/OUTLINE.md](report/OUTLINE.md); review copy with open items: `report/draft.docx`
 - Slides plan: [report/SLIDES_PLAN.md](report/SLIDES_PLAN.md); the deck: `Does_Machine_Translation_Preserve_Sentiment.pptx`
 
 ## Installation
@@ -53,11 +53,11 @@ python run_pipeline.py --only translate       # one stage
 python run_pipeline.py --from embed           # resume from a stage
 ```
 
-| Profile | What it does | Hardware |
-|---|---|---|
-| `reproduce` (default) | Reuses the committed outputs of the heavy stages (machine translations, XLM-R predictions and embeddings, static-vector results); recomputes everything else, including all reported metrics | CPU is enough |
-| `full` | Reruns every stage: MADLAD and NLLB translation, every XLM-R setup (pooled, per language, translate-train, the published-baseline replication), LaBSE, the fastText download | NVIDIA GPU (developed on an RTX 5060 Ti, 16 GB) |
-| `smoke` | Every stage on a tiny subset, written to `data/smoke/` and `results/smoke/` | CPU is enough |
+| Profile | What it does | Hardware | Runtime |
+|---|---|---|---|
+| `reproduce` (default) | Reuses the committed outputs of the heavy stages (machine translations, XLM-R predictions and embeddings, static-vector results); recomputes everything else, including all reported metrics | CPU is enough | about 70 min on an 8-core CPU |
+| `full` | Reruns every stage: MADLAD and NLLB translation, every XLM-R setup (pooled, per language, translate-train, the published-baseline replication), LaBSE, the fastText download | NVIDIA GPU (developed on an RTX 5060 Ti, 16 GB) | about 5 h |
+| `smoke` | Every stage on a tiny subset, written to `data/smoke/` and `results/smoke/` | CPU is enough | minutes |
 
 Runtimes, the hardware each model ran on, and the seeds are in report Section 5.4 and Appendix B.
 
