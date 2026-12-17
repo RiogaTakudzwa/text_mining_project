@@ -7,4 +7,5 @@ runs:                          # run name -> prediction file stem; {lang} is cz 
 original: orig
 mt_systems: [madlad3b, nllb600m]
 main_mt: madlad3b              # the main MT system (D20): the H1 comparisons use it
+translate_train: xlmr-tt-madlad3b-{lang}  # trained and tested on MADLAD English (D25): compared with each run's originals
 bootstrap: {n_boot: 2000, seed: 0}

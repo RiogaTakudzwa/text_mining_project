@@ -169,18 +169,31 @@ def robustness():
     reps = [("Binary BoW", lambda l: pair(sw, "sparse_lr-tt-madlad3b/binary", l, "mt-madlad3b", "sparse_lr/binary:orig")),
             ("Term frequency", lambda l: pair(sw, "sparse_lr-tt-madlad3b/tf", l, "mt-madlad3b", "sparse_lr/tf:orig")),
             ("TF-IDF", lambda l: pair(sw, "sparse_lr-tt-madlad3b/tfidf", l, "mt-madlad3b", "sparse_lr/tfidf:orig")),
-            ("Static (fastText)", lambda l: pair(st, f"{l}-tt", l, "mt-madlad3b", f"{l}:orig")),
+            ("Static (fastText)", lambda l: pair(st, f"{l}-tt/per_text", l, "mt-madlad3b", f"{l}/per_text:orig")),
             ("XLM-R", lambda l: pair(cp, f"xlmr-tt-madlad3b-{l.lower()}", l, "mt-madlad3b", f"xlmr-{l.lower()}:orig"))]
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.9), sharey=True)
-    n_gain = n_loss = 0
+    sn = pd.read_csv(MET / "seed_noise.csv")
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.2), sharey=True)
+    n_gain = n_loss = n_gain2 = n_xlmr_gain = 0
     for ax, (lang, title) in zip(axes, [("CZ", "Czech"), ("SL", "Slovenian")]):
         for i, (name, f) in enumerate(reps):
             v, lo, hi = f(lang)
             sig = lo > 0 or hi < 0
             n_gain += lo > 0; n_loss += hi < 0
+            if name == "XLM-R":
+                n_xlmr_gain += lo > 0
             ax.errorbar(v, i, xerr=[[v - lo], [hi - v]], fmt="o", color=ORIG, mfc=ORIG if sig else "white",
                         ms=11, mew=2, elinewidth=2.5, capsize=0, zorder=3)
             ax.text(hi + 0.004, i, f"{v:+.3f}".replace("-", "\u2212"), va="center", fontsize=14, color=TEXT)
+        # XLM-R is the only representation with training noise: its second run (seed 100), from src/seed_noise.py
+        r2 = sn[(sn["lang"] == lang) & (sn["comparison"] == "translate_train") & (sn["a"] == "seed100")].iloc[0]
+        v, lo, hi = r2["value"], r2["ci_low"], r2["ci_high"]
+        sig = lo > 0 or hi < 0
+        n_gain2 += lo > 0
+        y2 = len(reps) - 1 + 0.38
+        ax.errorbar(v, y2, xerr=[[v - lo], [hi - v]], fmt="D", color=ORIG, mfc=ORIG if sig else "white",
+                    ms=8, mew=2, elinewidth=1.5, capsize=0, zorder=3)
+        ax.text(hi + 0.004, y2, f"{v:+.3f}".replace("-", "\u2212") + " 2nd run", va="center", fontsize=11,
+                color=TEXT2)
         ax.axvline(0, color=TEXT2, lw=1.2, zorder=1)
         ax.set_title(title, fontsize=17)
         ax.set_xlim(-0.06, 0.11)
@@ -189,10 +202,14 @@ def robustness():
         ax.set_xlabel("difference in macro-F1")
     axes[0].set_yticks(range(len(reps)), [r[0] for r in reps])
     axes[0].invert_yaxis()
-    fig.suptitle(f"Across five representations: {n_loss} losses, {n_gain} gains out of 10", x=0.01, ha="left",
+    lo_gain = n_gain - (n_xlmr_gain - n_gain2)
+    loss_text = "no significant losses" if n_loss == 0 else f"{n_loss} significant losses"
+    gain_text = f"{lo_gain}\u2013{n_gain}" if lo_gain != n_gain else f"{n_gain}"
+    fig.suptitle(f"Across five representations: {loss_text}, {gain_text} gains out of 10", x=0.01, ha="left",
                  fontsize=19, fontweight="bold")
-    fig.text(0.01, -0.06, "Model trained and tested on MADLAD English minus model trained and tested on the originals; "
-             "same sentences and labels.\nFilled: 95% paired-bootstrap interval excludes zero.",
+    fig.text(0.01, -0.08, "Model trained and tested on MADLAD English minus model trained and tested on the originals; "
+             "same sentences and labels.\nFilled: 95% paired-bootstrap interval excludes zero. Diamond: against a "
+             "second training run of the XLM-R model on the originals (the other representations have no training noise).",
              fontsize=12, color=TEXT2)
     fig.tight_layout()
     save(fig, "slide_robustness.png")
