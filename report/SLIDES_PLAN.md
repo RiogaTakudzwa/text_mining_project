@@ -24,7 +24,7 @@
 | 2 | Translate-to-English pipelines assume sentiment survives MT | why it might not (hedges, irony, politeness; Mohammad et al. 2016); RQ1, RQ2; H1–H3 in one line each | 1, 2 | make | 1:10 | Takudzwa |
 | 3 | ParlaSent: Czech is mostly negative, Slovenian mostly neutral | label mix per subset; agreement 0.77 / 0.74; UK English as control | `audit_label_mix.png` | ready | 0:50 | Giorgio |
 | 4 | MADLAD makes a third as many major errors as NLLB-600M | four MT systems, LLM judge calibrated on planted errors | `slide_mt_errors.png` | ready | 0:50 | Takudzwa |
-| 5 | The design: one model reads both texts, so a change comes from the text | diagram: original → MT → same per-language model; 5 folds grouped by document; translate-train; three representation families | `protocol_fold.png`, Table 4.2a | make (diagram) | 1:10 | Takudzwa |
+| 5 | The design: one model reads both texts, so a change comes from the text | diagram: original → MT → same per-language model; 5 folds grouped by document; translate-train; three representation families | Table 4.2a (fold diagram `protocol_fold.png` on backup slide 14) | ready | 1:10 | Takudzwa |
 | 6 | The pooled model's Slovenian loss comes from English labelling habits | why we measure per language | `slide_pooled_trap.png` | ready | 0:50 | Takudzwa |
 | 7 | Reading the translation costs the per-language model nothing | accuracy on originals vs translations, in two training runs; translate-train at least as good | `slide_accuracy.png` | ready | 1:00 | Takudzwa |
 | 8 | Labels change on 17–18% of sentences; only Czech drifts towards Neutral | change matrices (the H2 pattern), with the accuracy unchanged; retraining alone changes 14–17% | `slide_label_changes.png` | ready | 1:00 | Takudzwa |
@@ -60,8 +60,9 @@
 
 Made by `report/tools/slide_figures.py` from the committed metrics (`results/figures/slide_*.png`):
 `slide_mt_errors.png` (4), `slide_pooled_trap.png` (6), `slide_accuracy.png` (7), `slide_label_changes.png` (8),
-`slide_robustness.png` (11). Still to make: the design diagram (5), built in PowerPoint around `protocol_fold.png`;
-title and verdict slides (1, 2, 12) as text. Slide 10 uses Giorgio's `cl_coassign_by_k.png` (`src/plot_clustering.py`).
+`slide_robustness.png` (11). The design diagram (5) is drawn in PowerPoint, and
+`protocol_fold.png` is on backup slide 14; title and verdict slides (1, 2, 12) are text. The deck crops the titles out
+of the `slide_*.png` charts, because the slide titles already say the same. Slide 10 uses Giorgio's `cl_coassign_by_k.png` (`src/plot_clustering.py`).
 
 ## Timing rehearsal
 
