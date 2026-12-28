@@ -126,15 +126,18 @@ def main(config_path: str, smoke: bool = False) -> None:
             setups += [(lang, lang, "orig", ["orig"] + mt), (f"{lang}-tt", lang, v_tt, ["orig"] + mt)]
         for base_model, lang, train_variant, test_variants in setups:
             tr, dv, te = rows(lang, "train"), rows(lang, "dev"), rows(lang, "test")
-            tr = [u for u in tr if (u, train_variant) in sv]
-            dv = [u for u in dv if (u, train_variant) in sv]
+            if not smoke:
+                tr = [u for u in tr if (u, train_variant) in sv]
+                dv = [u for u in dv if (u, train_variant) in sv]
+            # smoke only: untranslated training rows keep their original text, as in classify_xlmr
+            key = {u: (u, train_variant) if (u, train_variant) in sv else (u, "orig") for u in tr + dv}
             for centring in cfg["centring"]:
                 model = base_model if centring == "none" else f"{base_model}/{centring}"
                 # per_text: subtract each text form's mean over this fold's training rows (no labels, no test rows)
                 mu = {v: (np.mean([sv[(u, v)] for u in tr if (u, v) in sv], axis=0) if centring == "per_text" else 0.0)
                       for v in {train_variant, *test_variants}}
-                X_tr = np.stack([sv[(u, train_variant)] for u in tr]) - mu[train_variant]
-                X_dv = np.stack([sv[(u, train_variant)] for u in dv]) - mu[train_variant]
+                X_tr = np.stack([sv[key[u]] for u in tr]) - mu[train_variant]
+                X_dv = np.stack([sv[key[u]] for u in dv]) - mu[train_variant]
                 clf, tried = fit_select(X_tr, [gold[u] for u in tr], X_dv, [gold[u] for u in dv], cfg)
                 selection += [{"model": model, "fold": fold, "n_train": len(tr), **t} for t in tried]
                 for variant in test_variants:

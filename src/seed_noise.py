@@ -66,6 +66,8 @@ def main(config_path: str, smoke: bool = False) -> None:
         names = list(runs)
         # one table per run: rows = sentences, columns = variants, in the same sentence order for every run
         uids = sorted(set.intersection(*(set(d.loc[d["variant"] == orig, "uid"]) for d in runs.values())))
+        if smoke:  # smoke runs translate only a few sentences: keep those that have every text
+            uids = sorted(set(uids).intersection(*(set(d.loc[d["variant"] == v, "uid"]) for d in runs.values() for v in variants)))
         y = np.array([gold[u] for u in uids])
         pred = {r: {v: d[d["variant"] == v].set_index("uid").loc[uids, "pred"].to_numpy() for v in variants}
                 for r, d in runs.items()}

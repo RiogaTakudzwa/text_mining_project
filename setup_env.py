@@ -21,12 +21,13 @@ import venv
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MIN_PYTHON = (3, 10)
+MIN_PYTHON = (3, 12)  # NumPy 2.5 and SciPy 1.18 need it
 TORCH_INDEX = {
     # CUDA 12.8 builds are required for RTX 50-series (Blackwell) GPUs and also cover recent older cards.
     "cuda": "https://download.pytorch.org/whl/cu128",
     "cpu": "https://download.pytorch.org/whl/cpu",
 }
+TORCH = "torch==2.11.0"  # the version the committed results were produced with; 2.16 cannot load the Stanza models
 STANZA_LANGS = ["cs", "sl", "en"]
 
 
@@ -85,10 +86,10 @@ def main() -> None:
 
     print("[3/6] PyTorch")
     if device == "mps" and not args.torch_index:
-        run([py, "-m", "pip", "install", "torch"], args.dry_run)
+        run([py, "-m", "pip", "install", TORCH], args.dry_run)
     else:
         index = args.torch_index or TORCH_INDEX["cuda" if device == "cuda" else "cpu"]
-        run([py, "-m", "pip", "install", "torch", "--index-url", index], args.dry_run)
+        run([py, "-m", "pip", "install", TORCH, "--index-url", index], args.dry_run)
 
     print("[4/6] Project requirements")
     run([py, "-m", "pip", "install", "-r", ROOT / "requirements.txt"], args.dry_run)

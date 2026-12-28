@@ -179,8 +179,9 @@ def main(config_path: str, smoke: bool = False) -> None:
             missing = [(u, v) for u, _, v in tests if (u, v) not in available]
             if smoke:  # a smoke run may have translations for only some sentences
                 tests = [t for t in tests if (t[0], t[2]) in available]
-                train = [t for t in train if t in available]
-                dev = [t for t in dev if t in available]
+                # untranslated training rows keep their original text, as in classify_xlmr: too few translations for five folds
+                train = [t if t in available else (t[0], "orig") for t in train]
+                dev = [t if t in available else (t[0], "orig") for t in dev]
             elif missing:
                 raise RuntimeError(f"{len(missing)} test texts are not in the preprocessed cache, e.g. {missing[:3]}. "
                                    "Rerun the preprocess stage.")
