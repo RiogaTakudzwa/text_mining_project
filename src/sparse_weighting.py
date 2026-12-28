@@ -62,8 +62,9 @@ def run_job(weighting, overrides, fold, f, cfg, texts, gold, available, smoke):
     for model, setup, train, dev, tests in fold_setups(f, cfg, available):
         if smoke:
             tests = [t for t in tests if (t[0], t[2]) in available]
-            train = [t for t in train if t in available]
-            dev = [t for t in dev if t in available]
+            # untranslated training rows keep their original text, as in classify_xlmr: too few translations for five folds
+            train = [t if t in available else (t[0], "orig") for t in train]
+            dev = [t if t in available else (t[0], "orig") for t in dev]
         t0 = time.perf_counter()
         best, _, sel = run_setup(setup, train, dev, tests, texts, gold, cfg, fold)
         preds.append(best.assign(weighting=weighting, model=model))

@@ -127,7 +127,7 @@ def main(config_path: str, smoke: bool = False) -> None:
             dendrogram(Z, ax=ax, truncate_mode="lastp", p=30, no_labels=True,
                        color_threshold=0, above_threshold_color=COLORS[sp])
             top = Z[-6:, 2][::-1]  # heights of the last merges: 2 clusters, 3, 4, ...
-            print(f"  dendrogram {sp}: last merges " + ", ".join(f"{h:.1f}" for h in top) + f"; 30th {Z[-30, 2]:.1f}")
+            print(f"  dendrogram {sp}: last merges " + ", ".join(f"{h:.1f}" for h in top) + f"; 30th {Z[-min(30, len(Z)), 2]:.1f}")
             ax.set_title(f"{NAMES[sp]}\nlast merges: " + ", ".join(f"{h:.1f}" for h in top[:4]),
                          color=INK, fontsize=9.5, loc="left")
             ax.set_ylabel("merge distance (Ward)", color=INK_2, fontsize=9)
@@ -157,9 +157,12 @@ def main(config_path: str, smoke: bool = False) -> None:
             ax = axes[rows_.index(sp), ("CZ", "SL").index(lang)]
             o = np.load(paths.results / "embeddings" / sp / f"{lang}_orig.npz", allow_pickle=True)
             t = np.load(paths.results / "embeddings" / sp / f"{lang}_mt-madlad3b.npz", allow_pickle=True)
+            if smoke:  # smoke runs translate only a few sentences: keep their originals
+                keep = np.isin(o["uids"].astype(str), t["uids"].astype(str))
+                o = {"uids": o["uids"][keep], "X": o["X"][keep]}
             uids = o["uids"].astype(str)
             assert (uids == t["uids"].astype(str)).all(), "originals and translations must be in the same order"
-            in_fold = np.array([fold_of.get(u, -1) == 0 for u in uids])
+            in_fold = np.array([smoke or fold_of.get(u, -1) == 0 for u in uids])  # smoke: too few for one fold
             uids = uids[in_fold]
             X = np.vstack([o["X"][in_fold], t["X"][in_fold]]).astype(np.float32)
             Z = umap.UMAP(n_neighbors=15, min_dist=0.1, metric="cosine", random_state=0,

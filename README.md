@@ -13,7 +13,7 @@ Text Mining and Search, Università Milano-Bicocca, 2026–27.
 
 ## Installation
 
-Requires Python 3.10+ and about 6 GB of disk space (about 2 GB with CPU-only PyTorch). Works on Linux, macOS and Windows.
+Requires Python 3.12+ and about 6 GB of disk space (about 2 GB with CPU-only PyTorch). Works on Linux, macOS and Windows.
 
 ```bash
 git clone https://github.com/RiogaTakudzwa/text_mining_project.git
@@ -22,7 +22,7 @@ python3 setup_env.py              # detects an NVIDIA GPU automatically
 source .venv/bin/activate         # Windows: .venv\Scripts\activate
 ```
 
-`setup_env.py` creates `.venv`, installs PyTorch (a CUDA 12.8 build if it finds an NVIDIA GPU, the CPU build otherwise, the default build on macOS), installs `requirements.txt`, downloads the Stanza models for Czech, Slovenian and English, and downloads the ParlaSent files into `data/raw/` (about 8 MB, pinned to a fixed dataset revision). It is safe to rerun: it reuses `.venv` and downloads only the files that are missing or incomplete.
+`setup_env.py` creates `.venv`, installs PyTorch 2.11.0 (a CUDA 12.8 build if it finds an NVIDIA GPU, the CPU build otherwise, the default build on macOS), installs `requirements.txt`, downloads the Stanza models for Czech, Slovenian and English, and downloads the ParlaSent files into `data/raw/` (about 8 MB, pinned to a fixed dataset revision). It is safe to rerun: it reuses `.venv` and downloads only the files that are missing or incomplete.
 
 | Option | Use it when |
 |---|---|
