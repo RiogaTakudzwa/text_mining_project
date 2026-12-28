@@ -71,7 +71,8 @@ The k-means results depend on k, and at k = 3 LaBSE's partition is not determine
 0.42–0.57), the co-assignment ranges from 0.31 to 0.95 between runs, and clustering all folds at once gave 0.39 instead
 of 0.72 (6.2.1). Our conclusion on H3 therefore rests on k ≥ 5 and on the nearest-neighbour test, not on the main
 setting k = 3. Clustering within each fold (D27) also means small samples, about 515 originals and 515 translations, so
-at k = 20 a cluster holds about 50 sentences, and LaBSE's partitions at k ≥ 10 change from seed to seed (ARI 0.11–0.18).
+at k = 20 a cluster holds about 50 sentences, and LaBSE's partitions at k ≥ 10 change from seed to seed (ARI 0.11–0.24
+over all fits).
 The two pair measures can disagree: co-assignment in a joint fit rises with k for LaBSE, while the ARI between separate
 fits falls (6.2.2), so a conclusion drawn from one measure alone would depend on that choice. The TF-IDF baseline's
 preprocessing for clustering was fixed in advance (lemmas, no stop-words) and never varied. Finally, the UMAP figure is a
