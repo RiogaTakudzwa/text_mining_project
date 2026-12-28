@@ -64,7 +64,7 @@ The label changes fall into four kinds, in decreasing order of frequency (6.1.3)
 For clustering, the failure cases are of method, not of translation. A k = 3 partition of LaBSE's space is close to
 arbitrary, because the space has no coarse structure (silhouette 0.03): seeds disagree with one another, and the
 co-assignment ranges from 0.31 to 0.95 between runs (6.2.1). Clustering out-of-fold XLM-R vectors from all folds at
-once recovered the folds instead of the sentiment, and made XLM-R look stable across k (D27). Both were caught by
+once partly recovered the folds, more than the sentiment, and made XLM-R look stable across k (D27). Both were caught by
 checks that do not depend on the clustering: the seed stability, and the nearest-neighbour test.
 
 ## 7.3 Why the models differ
